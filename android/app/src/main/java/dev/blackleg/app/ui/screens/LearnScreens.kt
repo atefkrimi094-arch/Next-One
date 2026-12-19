@@ -139,6 +139,13 @@ fun AboutScreen(onBack: () -> Unit, onResetConsent: () -> Unit) {
                 accent = Amber,
             )
 
+            NoticeBox(
+                title = "Disclaimer",
+                body = "This app is for education only. The creator is not responsible for anything " +
+                    "you do with it, or for any consequence of using it.",
+                accent = Amber,
+            )
+
             SectionLabel("Licence")
             Text(
                 "Source code is released under the MIT licence. The lessons are original text written " +

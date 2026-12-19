@@ -25,7 +25,7 @@ install -m 0644 "$src"/blackleg/*.py "$lib/"
 
 install -m 0644 "$src/README.md" "$pkg/usr/share/doc/blackleg/README.md"
 install -m 0644 "$here/debian/copyright" "$pkg/usr/share/doc/blackleg/copyright"
-gzip -9n -c "$here/debian/blackleg.1" > "$pkg/usr/share/man/man1/blackleg.1.gz"
+sed -e "s/@VERSION@/$version/" "$here/debian/blackleg.1" | gzip -9n > "$pkg/usr/share/man/man1/blackleg.1.gz"
 chmod 0644 "$pkg/usr/share/man/man1/blackleg.1.gz"
 
 cat > "$pkg/usr/bin/blackleg" <<'LAUNCHER'

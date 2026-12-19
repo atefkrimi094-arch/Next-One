@@ -27,10 +27,14 @@ cd linux
 python3 -m pip install .
 
 blackleg doctor                      # what is installed, and which model is configured
+blackleg setup                       # what is missing, and the exact command to get it
+blackleg guide                       # the manual, printed in full
 blackleg tools --risk passive        # the catalogue, by risk tier
 blackleg scope new scope.json        # a scope file you must fill in
 blackleg ask "check the TLS setup" --scope scope.json            # plan only
 blackleg ask "check the TLS setup" --scope scope.json --execute  # plan and run
+blackleg chat                        # talk to the model; nothing there runs
+blackleg mcp tools                   # what your MCP servers offer
 ```
 
 A scope file names the person who authorised the work, the reason, and the targets:
@@ -66,8 +70,28 @@ export BLACKLEG_LLM_MODEL=their-model
 export BLACKLEG_LLM_API_KEY=...
 ```
 
+### Getting the tools
+
+`blackleg setup` names what is missing and prints the official download page plus the exact
+command for your platform. It never installs anything on its own: `--script bash` prints an
+installer to read, `--write setup.sh` saves it, and `--run` executes those same commands one
+confirmation at a time. On Debian and Ubuntu the `.deb` already depends on `python3`; on Windows
+most of these tools have no native build, and `setup` says so instead of inventing a `winget` id.
+
+### Plugins and MCP
+
+A plugin is one Python file in the data directory that defines `TOOLS`, a list of `Tool` objects.
+Its tools join the catalogue and pass through the same four checks as the built-in ones.
+
+An MCP server is declared in `config.json`; `blackleg mcp tools` lists what it offers, and
+`blackleg ask ... --mcp` offers those tools to the planner. A step that uses one carries a target
+from your scope file, handed to whichever argument the tool calls `target`, `host`, `domain`,
+`url` or `query`. Tools with no such argument are listed but never proposed.
+
+Both run with your privileges. Read what you load and what you connect.
+
 Details: [`linux/README.md`](linux/README.md), [`docs/scope.md`](docs/scope.md),
-[`docs/tools.md`](docs/tools.md).
+[`docs/tools.md`](docs/tools.md), [`docs/assistant.md`](docs/assistant.md).
 
 ---
 
@@ -111,11 +135,22 @@ can change data on a server.
 | Passphrases | Diceware-style generator over 1,700 words (about 10.7 bits each) with entropy maths |
 | Port reference | A searchable table of common services |
 
+### Assistant
+
+A conversation with any OpenAI-compatible model you configure: Ollama on your own machine, LM
+Studio, or a hosted provider. The model can call six read-only lookups inside the app — DNS,
+headers, TLS, certificate logs, email security and IP details — and nothing else. It has no
+shell, no scanner, and no way to change a setting.
+
+The endpoint and key live in the app's private storage; the key is sent only to the endpoint you
+name. With no endpoint configured the assistant stays off and every other module works as before.
+
 ### Field notes
 
-Nine short lessons cover scope, passive versus active work, DNS, Certificate Transparency,
-security headers, TLS, the law, responsible disclosure and OPSEC. A consent screen appears on
-first launch and can be reopened from About.
+Ten short lessons cover scope, passive versus active work, DNS, Certificate Transparency,
+security headers, TLS, the law, responsible disclosure, OPSEC and how to use the assistant
+without trusting it blindly. A consent screen appears on first launch and can be reopened from
+About.
 
 ---
 
@@ -123,7 +158,8 @@ first launch and can be reopened from About.
 
 - No exploit modules, no credential harvesting, no evasion.
 - No accounts, no analytics, no crash reporting, no advertising SDKs.
-- No cleartext traffic in the app; the manifest pins `cleartextTrafficPermitted="false"`.
+- No cleartext for lookups: every data source is reached over HTTPS. Cleartext is permitted only so
+  a model endpoint on your own network can be reached over `http://`.
 - No storage of results in the app. Everything lives in memory and disappears when you leave the
   screen. The CLI writes a session report, because that is the deliverable.
 
@@ -175,7 +211,7 @@ Four ways to get it, all from the [latest release](https://github.com/atefkrimi0
 
 | File | Platform | Needs |
 | --- | --- | --- |
-| `blackleg_2.1.0_all.deb` | Debian, Ubuntu, Kali | Python 3.10+ (already there) |
+| `blackleg_2.2.0_all.deb` | Debian, Ubuntu, Kali | Python 3.10+ (already there) |
 | `blackleg-linux-x86_64` | Any x86-64 Linux | nothing |
 | `blackleg.exe` | Windows 10 and later | nothing |
 | source | anywhere with Python 3.10+ | a compiler-free `pip install` |
@@ -183,7 +219,7 @@ Four ways to get it, all from the [latest release](https://github.com/atefkrimi0
 **Debian, Ubuntu, Kali**
 
 ```bash
-sudo apt install ./blackleg_2.1.0_all.deb
+sudo apt install ./blackleg_2.2.0_all.deb
 blackleg --version
 man blackleg
 ```
@@ -257,7 +293,7 @@ parsing.
 .
 ├── android/                 the Android app (Kotlin, Compose, Gradle)
 │   └── app/src/main/java/dev/blackleg/app/
-│       ├── data/            HTTP, models, repository, toolkit, lessons
+│       ├── data/            HTTP, models, repository, toolkit, lessons, AI client
 │       └── ui/              components, navigation, screens, theme
 ├── linux/                   the CLI (Python, standard library only)
 │   ├── blackleg/
@@ -267,10 +303,16 @@ parsing.
 │   │   ├── llm.py           OpenAI-compatible client
 │   │   ├── planner.py       model planning, with validation
 │   │   ├── playbooks.py     deterministic fallback plans
+│   │   ├── config.py        settings, providers and MCP declarations
+│   │   ├── install.py       where each tool comes from, per platform
+│   │   ├── plugins.py       user tool files from the data directory
+│   │   ├── mcp.py           Model Context Protocol client over stdio
+│   │   ├── chat.py          the interactive session
+│   │   ├── guide.py         the manual, shipped in the binary
 │   │   ├── report.py        markdown session report
 │   │   └── cli.py           argument parsing and the ask flow
 │   └── tests/
-├── docs/                    scope model and tool catalogue notes
+├── docs/                    scope model, tool catalogue, assistant notes
 └── .github/workflows/       Android and Linux CI
 ```
 
@@ -288,8 +330,9 @@ Linux stack: Python standard library only. No SDK, no framework, no vendored cli
   the target again when it builds the command. A bug in one is not enough to reach a process.
 - **Errors are for humans.** Timeouts, DNS failures and TLS failures become one sentence, without
   stack traces or request details.
-- **No state on disk in the app.** The only persisted value is the consent flag. The CLI keeps
-  session logs because a report has to survive the terminal.
+- **Little state on disk in the app.** The consent flag and the model endpoint settings are the
+  only persisted values. The CLI keeps session logs and a config file because a report has to
+  survive the terminal.
 
 ---
 

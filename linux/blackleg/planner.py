@@ -23,6 +23,7 @@ Rules:
 - Only use targets from the allowed list, written exactly as they appear.
 - Answer with JSON only: a list of objects with the keys "tool", "target" and "why".
 - Use at most six steps. Put cheap, passive checks before active ones.
+- MCP tools are named mcp:<server>:<tool>; use them only when they are listed.
 """
 
 MAX_STEPS = 6
@@ -35,14 +36,27 @@ def _catalogue_text() -> str:
     )
 
 
-def prompt(objective: str, scope: Scope, allow_intrusive: bool = False) -> str:
+def _mcp_text(mcp_tools: list) -> str:
+    lines = []
+    for tool in mcp_tools:
+        if tool.argument is None:
+            continue
+        lines.append(f"- {tool.qualified} (active, the target goes in \"{tool.argument}\"): {tool.description}")
+    return "\n".join(lines)
+
+
+def prompt(objective: str, scope: Scope, allow_intrusive: bool = False, mcp_tools: list | None = None) -> str:
     risk = "passive, active and intrusive" if allow_intrusive else "passive and active only"
-    return (
+    text = (
         f"Objective: {objective}\n"
         f"Allowed targets: {', '.join(scope.targets)}\n"
         f"Allowed risk: {risk}\n\n"
         f"Catalogue:\n{_catalogue_text()}"
     )
+    extra = _mcp_text(mcp_tools or [])
+    if extra:
+        text += f"\n\nMCP tools (name them exactly):\n{extra}"
+    return text
 
 
 def parse(text: str) -> list[Step]:
@@ -75,6 +89,7 @@ def plan(
     scope: Scope,
     allow_intrusive: bool = False,
     llm: LLM | None = None,
+    mcp_tools: list | None = None,
 ) -> tuple[list[Step], str]:
     """Return the steps and where they came from: "model" or "playbook"."""
     if llm is not None:
@@ -82,7 +97,7 @@ def plan(
             answer = llm.chat(
                 [
                     {"role": "system", "content": SYSTEM},
-                    {"role": "user", "content": prompt(objective, scope, allow_intrusive)},
+                    {"role": "user", "content": prompt(objective, scope, allow_intrusive, mcp_tools)},
                 ]
             )
             steps = parse(answer)

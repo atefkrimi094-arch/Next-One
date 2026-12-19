@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.outlined.AlternateEmail
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Description
@@ -66,6 +67,7 @@ import dev.blackleg.app.ui.SectionLabel
 import dev.blackleg.app.ui.theme.Amber
 import dev.blackleg.app.ui.theme.Ink
 import dev.blackleg.app.ui.theme.Mint
+import dev.blackleg.app.ui.theme.Rose
 import dev.blackleg.app.ui.theme.Sky
 import dev.blackleg.app.ui.theme.TextHigh
 import dev.blackleg.app.ui.theme.TextMuted
@@ -148,6 +150,13 @@ fun ConsentScreen(onAccept: () -> Unit) {
                 }
             }
 
+            NoticeBox(
+                title = "Disclaimer",
+                body = "For education only. The creator of this app is not responsible for anything " +
+                    "you do with it, or for any consequence of using it.",
+                accent = Rose,
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -222,6 +231,18 @@ fun HomeScreen(onOpen: (String) -> Unit) {
             }
         }
 
+        if (query.isBlank() || "assistant ai model chat".contains(query.trim().lowercase())) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                ListRow(
+                    title = "Assistant",
+                    subtitle = "Ask a model; it can call six read-only lookups",
+                    icon = Icons.Outlined.AutoAwesome,
+                    accent = Sky,
+                    onClick = { onOpen("ai") },
+                )
+            }
+        }
+
         item(span = { GridItemSpan(maxLineSpan) }) {
             LabTextField(
                 value = query,
@@ -284,7 +305,7 @@ fun HomeScreen(onOpen: (String) -> Unit) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 ListRow(
                     title = "Field notes",
-                    subtitle = "Nine short lessons on scope, DNS, certificates and the law",
+                    subtitle = "Ten short lessons on scope, DNS, certificates and the law",
                     icon = Icons.AutoMirrored.Outlined.MenuBook,
                     accent = Amber,
                     onClick = { onOpen("learn") },

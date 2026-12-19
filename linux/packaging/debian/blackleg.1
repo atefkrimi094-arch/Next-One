@@ -1,4 +1,4 @@
-.TH BLACKLEG 1 "2026-12-19" "blackleg 2.1.0" "User Commands"
+.TH BLACKLEG 1 "2026-12-19" "blackleg @VERSION@" "User Commands"
 .SH NAME
 blackleg \- scope-guarded reconnaissance planned by a local or cloud model
 .SH SYNOPSIS
@@ -14,7 +14,13 @@ started.
 .PP
 Commands are built as argument lists and run without a shell. The model, when
 configured, proposes a tool and a target; it cannot execute anything.
+.PP
+For education only. The creator is not responsible for anything done with this
+tool.
 .SH COMMANDS
+.TP
+.B guide
+Print the manual that ships inside the program.
 .TP
 .B doctor
 Show the Python version, the data directory, the model endpoint and which
@@ -30,10 +36,30 @@ Write a blank scope file, refusing to overwrite an existing one.
 .B scope check \fIpath\fR
 Validate a scope file and print what it allows.
 .TP
+.B setup
+Show what each catalogue tool needs and the command to install it on this
+platform. Nothing is installed unless
+.B \-\-run
+is given.
+.TP
 .B ask \fIobjective\fR \-\-scope \fIpath\fR
 Plan the objective. Nothing runs unless
 .B \-\-execute
 is given.
+.TP
+.B plugins list
+List the plugin files that loaded, and why any failed.
+.TP
+.B mcp tools
+List the tools offered by the Model Context Protocol servers declared in the
+configuration file.
+.TP
+.B models
+Ask the configured endpoint which models it serves.
+.TP
+.B chat
+Start an interactive session with the model. Nothing typed there runs a
+command.
 .SH OPTIONS
 .TP
 .B \-\-execute
@@ -67,6 +93,13 @@ Bearer token for the endpoint, when it needs one.
 .B BLACKLEG_HOME
 Data directory. Default \fI~/.local/share/blackleg\fR.
 .SH FILES
+.TP
+.I ~/.config/blackleg/config.json
+Providers and MCP servers. Keys are named through environment variables, never
+written here.
+.TP
+.I ~/.local/share/blackleg/plugins/
+One Python file per plugin, each defining TOOLS.
 .TP
 .I ~/.local/share/blackleg/sessions/<timestamp>/report.md
 Markdown report for one run.

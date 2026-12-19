@@ -21,7 +21,7 @@ data class RawResponse(
 )
 
 object Http {
-    private const val USER_AGENT = "BlackLeg/2.0 (Android; educational)"
+    private const val USER_AGENT = "BlackLeg/2.2 (Android; educational)"
 
     val json = Json { ignoreUnknownKeys = true; isLenient = true }
 

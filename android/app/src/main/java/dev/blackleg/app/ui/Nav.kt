@@ -13,6 +13,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.blackleg.app.data.Prefs
 import dev.blackleg.app.ui.screens.AboutScreen
+import dev.blackleg.app.ui.screens.AiScreen
 import dev.blackleg.app.ui.screens.ArchiveScreen
 import dev.blackleg.app.ui.screens.ConsentScreen
 import dev.blackleg.app.ui.screens.CtScreen
@@ -36,6 +37,7 @@ import dev.blackleg.app.ui.screens.TlsScreen
 
 object Routes {
     const val HOME = "home"
+    const val AI = "ai"
     const val DNS = "dns"
     const val RDAP = "rdap"
     const val CT = "ct"
@@ -79,6 +81,7 @@ fun BlackLegApp() {
 
     NavHost(navController = nav, startDestination = Routes.HOME) {
         composable(Routes.HOME) { HomeScreen(onOpen = { route -> nav.navigate(route) }) }
+        composable(Routes.AI) { AiScreen(back) }
         composable(Routes.DNS) { DnsScreen(back) }
         composable(Routes.RDAP) { RdapScreen(back) }
         composable(Routes.CT) { CtScreen(back) }

@@ -1,5 +1,7 @@
 # BlackLeg CLI
 
+For education only. The creator of this tool is not responsible for anything done with it.
+
 A command line for reconnaissance work that has to be defensible afterwards. You write down who
 authorised the work, the tool plans the steps with a local or cloud model, and every step is checked
 against the scope before a process starts.
@@ -14,12 +16,12 @@ Prebuilt files are on the [releases page](https://github.com/atefkrimi094-arch/N
 
 | File | Platform | Needs |
 | --- | --- | --- |
-| `blackleg_2.1.0_all.deb` | Debian, Ubuntu, Kali | nothing beyond Python 3.10+ |
+| `blackleg_2.2.0_all.deb` | Debian, Ubuntu, Kali | nothing beyond Python 3.10+ |
 | `blackleg-linux-x86_64` | Any x86-64 Linux | nothing |
 | `blackleg.exe` | Windows 10 and later | nothing |
 
 ```bash
-sudo apt install ./blackleg_2.1.0_all.deb    # Debian family, with the man page
+sudo apt install ./blackleg_2.2.0_all.deb    # Debian family, with the man page
 chmod +x blackleg-linux-x86_64               # or the standalone binary
 ./blackleg-linux-x86_64 doctor
 ```
@@ -108,7 +110,13 @@ Run 3 step(s) against example.com? [y/N]
 
 | Command | What it does |
 | --- | --- |
-| `blackleg doctor` | Python, data directory, model endpoint, and which tools are installed |
+| `blackleg doctor` | Python, data directory, model endpoint, plugins, MCP servers, and which tools are installed |
+| `blackleg guide` | The manual, printed in full; it ships inside the binary |
+| `blackleg setup [--script bash\|powershell] [--write PATH] [--run] [--tool NAME]` | What is missing and how to get it. Nothing runs without `--run` |
+| `blackleg plugins list\|dir` | Plugin files that loaded, and where to put them |
+| `blackleg mcp servers\|tools\|call` | Configured MCP servers, the tools they offer, and a scoped call |
+| `blackleg models [--provider NAME]` | What the endpoint says it serves |
+| `blackleg chat [--provider NAME] [--no-stream]` | A conversation with the model. Nothing runs |
 | `blackleg tools [--risk passive\|active\|intrusive]` | The catalogue with risk tiers |
 | `blackleg scope new <path>` | Write a blank scope file, refusing to overwrite |
 | `blackleg scope check <path>` | Validate a scope file and print what it allows |
@@ -120,6 +128,8 @@ Options for `ask`:
 | Flag | Effect |
 | --- | --- |
 | `--target <host>` | Use this target instead of the first entry in the scope; must be covered by it |
+| `--provider <name>` | Use a provider from `config.json` instead of the default |
+| `--mcp` | Offer the configured MCP tools to the planner as well |
 | `--execute` | Actually run the steps. Without it, `ask` is a dry run |
 | `--allow-intrusive` | Permit intrusive tools, but only if the scope file also allows them |
 | `--no-ai` | Skip the model and use the deterministic playbook |
@@ -181,6 +191,121 @@ planner: playbook
 ```
 
 Nothing about the model is trusted. It is a planner that proposes; the executor decides.
+
+---
+
+## Getting the tools
+
+`blackleg setup` reads `blackleg/install.py`, which maps every catalogue entry to an official
+source and a command per platform. It prints the state of each tool and, for the missing ones, the
+download page and the command:
+
+```
+missing   nmap_top       active
+          $ sudo apt install -y nmap
+            https://nmap.org/download
+```
+
+Nothing above runs. The three ways to act on it:
+
+| Command | Effect |
+| --- | --- |
+| `blackleg setup --script bash` | Print an installer that updates `apt` and installs every package, deduplicated |
+| `blackleg setup --write setup.sh` | Write that installer to a file and mark it executable |
+| `blackleg setup --run [--yes]` | Run the printed commands, one confirmation each |
+
+On Windows the table is honest: `dig`, `host`, `whois`, `sslscan`, `whatweb` and `nikto` have no
+native build, so `setup` points at Kali in WSL rather than a `winget` id that does not exist. The
+`.exe` carries its own Python, so the only thing ever missing is the external tool.
+
+`blackleg guide` prints the same material inside the program, so a `.deb` installed on a machine
+with no internet still explains itself.
+
+---
+
+## Plugins
+
+A plugin is one Python file in `~/.local/share/blackleg/plugins/` that defines `TOOLS`:
+
+```python
+from blackleg.registry import Tool, ACTIVE
+
+TOOLS = [
+    Tool(
+        name="whois_lite",
+        binary="whois",
+        category="registration",
+        risk=ACTIVE,
+        summary="Registration record, trimmed to the registrar",
+        accepts="domain",
+        build=lambda target: ["whois", target],
+    )
+]
+```
+
+Loaded tools join the catalogue and pass through the same four checks. A file that fails to import,
+defines a bad name, or collides with a built-in is reported and skipped; the rest still load.
+
+```bash
+blackleg plugins list    # what loaded, with errors
+blackleg plugins dir     # where to put files
+```
+
+A plugin is code running with your privileges. Read it before you drop it in.
+
+---
+
+## MCP servers
+
+Model Context Protocol servers are declared in the same `config.json`:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "files": {"command": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "/tmp"]}
+    }
+  }
+}
+```
+
+The client speaks JSON-RPC over the server's stdin and stdout: `initialize`, `tools/list`,
+`tools/call`. Each command opens a short-lived session, calls once, and closes the pipes.
+
+```bash
+blackleg mcp servers                  # what is configured
+blackleg mcp tools [--server NAME]    # every tool, and which argument takes the target
+blackleg mcp call files read_file --scope scope.json --target example.com
+blackleg ask "..." --scope scope.json --mcp   # let the planner choose from them too
+```
+
+A step that uses an MCP tool is named `mcp:<server>:<tool>` and carries one target from the scope
+file. The target goes into whichever argument the tool calls `target`, `host`, `domain`, `url` or
+`query`; a tool with no such argument is listed but never proposed, because a step with no target
+has nothing for the scope guard to check.
+
+MCP tools are treated as active. The server decides what the call is allowed to do, not BlackLeg.
+
+---
+
+## Chat
+
+```bash
+blackleg chat                 # default provider
+blackleg chat --provider work # one from config.json
+```
+
+Streams tokens when the endpoint supports server-sent events and falls back to a plain request
+when it does not. In here the model cannot run anything: it describes commands, you decide.
+
+| Command | Effect |
+| --- | --- |
+| `:help` | The list |
+| `:models` | Ask the endpoint what it serves |
+| `:tools` | The catalogue and what is installed |
+| `:clear` | Forget the conversation |
+| `:save` | Write the transcript to the data directory |
+| `:quit` | Leave |
 
 ---
 

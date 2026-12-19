@@ -273,5 +273,43 @@ object Lessons {
                 ),
             ),
         ),
+        Lesson(
+            id = "assistant",
+            title = "Working with the assistant",
+            tagline = "A model that can read public records is useful. One that can act is a liability.",
+            minutes = 4,
+            sections = listOf(
+                LessonSection(
+                    "What it is",
+                    "The assistant is a conversation with a model you choose: Ollama on your own machine, " +
+                        "LM Studio, or a hosted provider. It has exactly six things it can do inside this app, " +
+                        "and all of them are read-only: DNS, HTTP headers, TLS, certificate logs, email " +
+                        "security and IP details.",
+                ),
+                LessonSection(
+                    "What it cannot do",
+                    "It cannot open a shell, scan a port, brute force a path, or change a setting. When it " +
+                        "wants a lookup it asks the app, the app runs it against the host you named, and the " +
+                        "result goes back into the conversation. Everything else is text.",
+                ),
+                LessonSection(
+                    "Ask for interpretation, not just data",
+                    "The lookups already print their own results. The model earns its place when you ask what " +
+                        "the result means: why a missing Content-Security-Policy matters, whether a certificate " +
+                        "issued by a shared CA tells you anything, what an SPF record with ~all implies.",
+                ),
+                LessonSection(
+                    "It leaves the device",
+                    "Your question and the lookup results go to the endpoint you configured. On a hosted " +
+                        "provider that means someone else's server. Keep it to data you are allowed to share, " +
+                        "and prefer a local model when the target is sensitive.",
+                ),
+                LessonSection(
+                    "Treat it as a colleague who has not seen the evidence",
+                    "Models invent header names, misread certificate dates and confuse DMARC policies. Check " +
+                        "anything that would go into a report against the module that produced the data.",
+                ),
+            ),
+        ),
     )
 }

@@ -65,4 +65,10 @@ def render(
     if not results:
         parts += ["## Nothing ran", "", "No step passed the guard rails.", ""]
 
+    parts += [
+        "---",
+        "",
+        "For education only. The creator of BlackLeg is not responsible for anything done with it.",
+        "",
+    ]
     return "\n".join(parts)

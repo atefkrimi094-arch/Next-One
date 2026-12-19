@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Every lookup uses TLS; cleartext is never required. -->
-    <base-config cleartextTrafficPermitted="false" />
+    <!--
+      Cleartext is permitted so a model endpoint on the operator's own network
+      (Ollama on a laptop, for example) can be reached over http. Every lookup
+      this app performs on its own uses https:// regardless of this setting.
+    -->
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>
