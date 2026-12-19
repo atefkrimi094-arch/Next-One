@@ -1,4 +1,4 @@
-name: Packages
+name: Release
 
 on:
   push:
@@ -9,6 +9,39 @@ permissions:
   contents: write
 
 jobs:
+  apk:
+    name: Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Test and assemble
+        run: ./gradlew testDebugUnitTest assembleRelease --stacktrace
+
+      - name: Collect artifact
+        working-directory: .
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/blackleg-${GITHUB_REF_NAME#v}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: dist/*.apk
+          if-no-files-found: error
+
   deb:
     name: Debian package
     runs-on: ubuntu-latest
@@ -93,46 +126,24 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Attach to release
+    name: Publish release
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [deb, exe, standalone]
+    needs: [apk, deb, exe, standalone]
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GH_REPO: ${{ github.repository }}
-      TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
 
-      - name: Upload CLI packages
+      - name: Checksums
         working-directory: dist
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 \
-            || gh release create "$TAG" --title "$TAG" --generate-notes \
-            || true
-          gh release upload "$TAG" ./* --clobber
-
-      # The APK comes from the Android workflow, which builds for longer.
-      # Checksums have to cover it, so wait for it before writing them.
-      - name: Wait for the APK
-        run: |
-          for _ in $(seq 1 40); do
-            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '\.apk$'; then
-              exit 0
-            fi
-            sleep 15
-          done
-          echo "::warning::APK did not appear within ten minutes"
-
-      - name: Checksums
-        run: |
-          mkdir -p all
-          cd all
-          gh release download "$TAG" --clobber
-          rm -f SHA256SUMS.txt
           sha256sum ./* | sed 's|\./||' > SHA256SUMS.txt
           cat SHA256SUMS.txt
-          gh release upload "$TAG" SHA256SUMS.txt --clobber
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true

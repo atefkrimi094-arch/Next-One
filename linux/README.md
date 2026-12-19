@@ -57,8 +57,9 @@ python -m PyInstaller --onefile --console --name blackleg --distpath dist packag
 ```
 
 That produces `dist/blackleg` on Linux and `dist/blackleg.exe` on Windows. PyInstaller cannot cross
-compile, so `.github/workflows/package.yml` builds the `.exe` on a Windows runner and the `.deb` and
-standalone binary on Ubuntu, then attaches all three to the release for any `v*` tag.
+compile, so `.github/workflows/release.yml` builds the `.exe` on a Windows runner and the `.deb` and
+standalone binary on Ubuntu, then publishes all four artifacts plus one checksum file for any `v*`
+tag.
 
 ```bash
 # Kali: everything is already there.
