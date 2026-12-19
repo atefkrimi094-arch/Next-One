@@ -1,5 +1,9 @@
 # ReconLab
 
+[![Android](https://github.com/atefkrimi094-arch/barrad/actions/workflows/android.yml/badge.svg)](https://github.com/atefkrimi094-arch/barrad/actions/workflows/android.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-37E0A0.svg)](LICENSE)
+[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-37E0A0.svg)](https://developer.android.com/about/versions/oreo)
+
 **A field guide to passive reconnaissance, in your pocket.**
 
 ReconLab is an Android app for people learning security. Every screen takes a domain or an IP
@@ -89,7 +93,7 @@ before publishing anywhere else.
 Requirements: JDK 17 or newer, Android SDK with platform 35 and build tools 35.
 
 ```bash
-git clone https://github.com/<your-account>/reconlab.git
+git clone https://github.com/atefkrimi094-arch/barrad.git
 cd reconlab
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 ./gradlew assembleDebug
