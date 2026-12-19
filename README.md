@@ -1,7 +1,7 @@
 # BlackLeg
 
-[![Android](https://github.com/atefkrimi094-arch/barrad/actions/workflows/android.yml/badge.svg)](https://github.com/atefkrimi094-arch/barrad/actions/workflows/android.yml)
-[![Linux CLI](https://github.com/atefkrimi094-arch/barrad/actions/workflows/python.yml/badge.svg)](https://github.com/atefkrimi094-arch/barrad/actions/workflows/python.yml)
+[![Android](https://github.com/atefkrimi094-arch/Next-One/actions/workflows/android.yml/badge.svg)](https://github.com/atefkrimi094-arch/Next-One/actions/workflows/android.yml)
+[![Linux CLI](https://github.com/atefkrimi094-arch/Next-One/actions/workflows/python.yml/badge.svg)](https://github.com/atefkrimi094-arch/Next-One/actions/workflows/python.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-37E0A0.svg)](LICENSE)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-37E0A0.svg)](https://developer.android.com/about/versions/oreo)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-37E0A0.svg)](https://www.python.org)
@@ -159,9 +159,9 @@ publishing anywhere else.
 Requirements: JDK 17 or newer, Android SDK with platform 35 and build tools 35.
 
 ```bash
-# the GitHub repository keeps its original name; the project is BlackLeg
-git clone https://github.com/atefkrimi094-arch/barrad.git
-cd barrad/android
+# the repository is Next-One; the project is BlackLeg
+git clone https://github.com/atefkrimi094-arch/Next-One.git
+cd Next-One/android
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -175,9 +175,9 @@ Requirements: Python 3.10 or newer. The tools themselves are optional; missing o
 and skipped.
 
 ```bash
-# the GitHub repository keeps its original name; the project is BlackLeg
-git clone https://github.com/atefkrimi094-arch/barrad.git
-cd barrad/linux
+# the repository is Next-One; the project is BlackLeg
+git clone https://github.com/atefkrimi094-arch/Next-One.git
+cd Next-One/linux
 python3 -m pip install .
 blackleg doctor
 ```

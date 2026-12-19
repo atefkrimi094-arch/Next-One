@@ -17,7 +17,7 @@ dependencies = []
 blackleg = "blackleg.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/atefkrimi094-arch/barrad"
+Homepage = "https://github.com/atefkrimi094-arch/Next-One"
 
 [tool.setuptools]
 packages = ["blackleg"]
