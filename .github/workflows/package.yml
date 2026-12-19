@@ -97,24 +97,42 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/')
     needs: [deb, exe, standalone]
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
 
-      - name: Checksums
+      - name: Upload CLI packages
         working-directory: dist
-        run: sha256sum * > SHA256SUMS.txt
-
-      - name: Upload
-        working-directory: dist
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
         run: |
           gh release view "$TAG" >/dev/null 2>&1 \
             || gh release create "$TAG" --title "$TAG" --generate-notes \
             || true
           gh release upload "$TAG" ./* --clobber
+
+      # The APK comes from the Android workflow, which builds for longer.
+      # Checksums have to cover it, so wait for it before writing them.
+      - name: Wait for the APK
+        run: |
+          for _ in $(seq 1 40); do
+            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q '\.apk$'; then
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::warning::APK did not appear within ten minutes"
+
+      - name: Checksums
+        run: |
+          mkdir -p all
+          cd all
+          gh release download "$TAG" --clobber
+          rm -f SHA256SUMS.txt
+          sha256sum ./* | sed 's|\./||' > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --clobber
