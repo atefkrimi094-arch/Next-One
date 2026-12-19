@@ -1,0 +1,984 @@
+{
+ "version": 1,
+ "updated": "2026-12-19",
+ "topics": [
+  {
+   "id": "ports",
+   "title": "Ports and services",
+   "summary": "What a listening port usually means, and what its presence costs the owner.",
+   "tools": [
+    "nmap_top",
+    "nmap_web"
+   ],
+   "entries": [
+    {
+     "term": "21/tcp FTP",
+     "meaning": "File transfer with credentials and data in clear text.",
+     "matters": "A capture anywhere on the path shows the password, and old appliances still allow anonymous login.",
+     "defender": "Replace with SFTP or FTPS. If FTP must stay, disable anonymous access and keep it off the internet.",
+     "source": "https://www.iana.org/assignments/service-names-port-numbers/"
+    },
+    {
+     "term": "22/tcp SSH",
+     "meaning": "Encrypted remote shell and file transfer.",
+     "matters": "The banner names the product and version, and password authentication invites slow, distributed guessing.",
+     "defender": "Keys only, no direct root login, rate limiting, and a daemon that is kept current.",
+     "source": "https://www.iana.org/assignments/service-names-port-numbers/"
+    },
+    {
+     "term": "23/tcp Telnet",
+     "meaning": "Remote shell with no encryption at all.",
+     "matters": "Every keystroke, including the password, crosses the network in clear text.",
+     "defender": "Disable it. There is no safe way to publish Telnet.",
+     "source": "https://www.iana.org/assignments/service-names-port-numbers/"
+    },
+    {
+     "term": "25/tcp SMTP",
+     "meaning": "Mail transfer between servers.",
+     "matters": "An open relay forwards spam under the owner's name, and STARTTLS is often missing on old gateways.",
+     "defender": "Require authentication or restrict by address, offer STARTTLS, and publish SPF, DKIM and DMARC.",
+     "source": "https://www.rfc-editor.org/rfc/rfc5321"
+    },
+    {
+     "term": "53/udp and 53/tcp DNS",
+     "meaning": "Name resolution, both queries and zone transfers.",
+     "matters": "A resolver that answers recursive queries from the whole internet is a reflection amplifier.",
+     "defender": "Answer recursion only for your own clients, restrict zone transfers, and keep the server patched.",
+     "source": "https://www.rfc-editor.org/rfc/rfc1035"
+    },
+    {
+     "term": "80/tcp HTTP",
+     "meaning": "Web traffic with no transport encryption.",
+     "matters": "Everything sent is readable on the path, so the only useful job left for port 80 is a redirect.",
+     "defender": "Redirect every request to HTTPS and send HSTS so the browser stops trying plain HTTP.",
+     "source": "https://www.rfc-editor.org/rfc/rfc9110"
+    },
+    {
+     "term": "443/tcp HTTPS",
+     "meaning": "Web traffic protected by TLS.",
+     "matters": "Certificate, protocol version and cipher list are all observable from here, without any exploit.",
+     "defender": "TLS 1.2 as the floor, TLS 1.3 preferred, and renewal that does not depend on a calendar reminder.",
+     "source": "https://www.rfc-editor.org/rfc/rfc8446"
+    },
+    {
+     "term": "445/tcp SMB",
+     "meaning": "Windows file and printer sharing.",
+     "matters": "Exposed to the internet it is found by scanners within hours, and past worms spread exactly this way.",
+     "defender": "Never publish it. Block it at the network edge and keep SMB signing on inside.",
+     "source": "https://www.iana.org/assignments/service-names-port-numbers/"
+    },
+    {
+     "term": "1433/tcp Microsoft SQL Server",
+     "meaning": "Database listener.",
+     "matters": "A reachable database is a direct path to the data, and the login prompt confirms the product.",
+     "defender": "Bind to the application network only, require strong authentication, and log failed logins.",
+     "source": "https://www.iana.org/assignments/service-names-port-numbers/"
+    },
+    {
+     "term": "3306/tcp MySQL or MariaDB",
+     "meaning": "Database listener.",
+     "matters": "Older installs allow a root account with no password from any host.",
+     "defender": "Bind to loopback or the private network, remove anonymous and remote root accounts, and set a password policy.",
+     "source": "https://www.iana.org/assignments/service-names-port-numbers/"
+    },
+    {
+     "term": "5432/tcp PostgreSQL",
+     "meaning": "Database listener.",
+     "matters": "The server answers with an authentication request that names the method in use, which is useful reconnaissance.",
+     "defender": "Restrict listen_addresses and pg_hba.conf, and never trust a whole subnet by default.",
+     "source": "https://www.postgresql.org/docs/current/runtime-config-connection.html"
+    },
+    {
+     "term": "6379/tcp Redis",
+     "meaning": "In-memory key value store, often a cache and a job queue.",
+     "matters": "With no password it accepts writes from anyone, and its own configuration commands can write files.",
+     "defender": "Require a password, bind to loopback, and run it as an unprivileged user.",
+     "source": "https://redis.io/docs/latest/operate/oss_and_stack/management/security/"
+    },
+    {
+     "term": "27017/tcp MongoDB",
+     "meaning": "Document database.",
+     "matters": "Older defaults shipped without authentication, and exposed instances have been mass-collected.",
+     "defender": "Enable authentication and role based access, bind to the private interface, and keep it behind a firewall.",
+     "source": "https://www.mongodb.com/docs/manual/administration/security-checklist/"
+    },
+    {
+     "term": "9200/tcp Elasticsearch",
+     "meaning": "Search and analytics HTTP API.",
+     "matters": "The API answers without authentication by default in older versions, including index contents.",
+     "defender": "Enable the security features, bind to the private network, and never expose it to the internet.",
+     "source": "https://www.elastic.co/guide/en/elasticsearch/reference/current/security-minimal-setup.html"
+    },
+    {
+     "term": "2375/tcp Docker API",
+     "meaning": "The Docker daemon's unauthenticated HTTP endpoint.",
+     "matters": "Anyone who reaches it can start a container as root on the host, which is a full takeover.",
+     "defender": "Never publish 2375. Use the local socket, or 2376 with mutual TLS.",
+     "source": "https://docs.docker.com/engine/security/protect-access/"
+    },
+    {
+     "term": "3389/tcp RDP",
+     "meaning": "Windows remote desktop.",
+     "matters": "Password guessing against RDP is constant, and past remote code execution bugs made it worse.",
+     "defender": "Put it behind a VPN or gateway, require multi factor authentication, and lock out failed attempts.",
+     "source": "https://www.iana.org/assignments/service-names-port-numbers/"
+    },
+    {
+     "term": "5900/tcp VNC",
+     "meaning": "Remote screen sharing.",
+     "matters": "Many builds allow a session with no password, and the protocol is unencrypted.",
+     "defender": "Tunnel it over SSH or a VPN, set a password, and bind it to loopback.",
+     "source": "https://www.iana.org/assignments/service-names-port-numbers/"
+    },
+    {
+     "term": "389/tcp and 636/tcp LDAP",
+     "meaning": "Directory services, plain and over TLS.",
+     "matters": "An anonymous bind can read users, groups and sometimes password policy, which maps the organisation.",
+     "defender": "Require authentication for binds, disable anonymous access, and prefer LDAPS or StartTLS.",
+     "source": "https://www.rfc-editor.org/rfc/rfc4513"
+    },
+    {
+     "term": "8080/tcp and 8443/tcp",
+     "meaning": "Alternative HTTP and HTTPS, usually a proxy, a management console or an application server.",
+     "matters": "Admin consoles here are often forgotten, unpatched, and protected by a default password.",
+     "defender": "Inventory them, put them behind authentication and a VPN, and remove the ones nobody uses.",
+     "source": "https://www.iana.org/assignments/service-names-port-numbers/"
+    },
+    {
+     "term": "5601/tcp and 8888/tcp",
+     "meaning": "Kibana and Jupyter dashboards.",
+     "matters": "Both are common lab tools that were published by accident and expose data or code execution.",
+     "defender": "Bind to localhost, require authentication, and treat them as internal only.",
+     "source": "https://jupyter-server.readthedocs.io/en/latest/operators/security.html"
+    },
+    {
+     "term": "110, 143, 993, 995",
+     "meaning": "Mail retrieval: POP3 and IMAP, plain and over TLS.",
+     "matters": "Plain variants carry the mailbox password in clear text.",
+     "defender": "Offer only 993 and 995, and disable the plain ports once clients are migrated.",
+     "source": "https://www.iana.org/assignments/service-names-port-numbers/"
+    },
+    {
+     "term": "2049/tcp NFS",
+     "meaning": "Network file system.",
+     "matters": "Exports can be mounted by anyone who can reach the port if the export list trusts a subnet.",
+     "defender": "Restrict exports by host, use Kerberos where possible, and keep NFS inside the trusted network.",
+     "source": "https://www.iana.org/assignments/service-names-port-numbers/"
+    },
+    {
+     "term": "161/udp SNMP",
+     "meaning": "Device monitoring protocol.",
+     "matters": "The default community string public still exists on network gear and reveals interfaces and configuration.",
+     "defender": "Use SNMPv3 with authentication and privacy, or disable it where it is not monitored.",
+     "source": "https://www.rfc-editor.org/rfc/rfc3411"
+    }
+   ]
+  },
+  {
+   "id": "dns",
+   "title": "DNS records",
+   "summary": "Each record type answers a different question, and some of them are claims about security.",
+   "tools": [
+    "dig",
+    "host",
+    "dnsrecon",
+    "dns_lookup"
+   ],
+   "entries": [
+    {
+     "term": "A and AAAA",
+     "meaning": "The address records that point a name at an IPv4 or IPv6 address.",
+     "matters": "They reveal the hosting provider, and the pair tells you whether IPv6 is served from a different place.",
+     "defender": "Keep them current, and remember that an old A record is still a live target until it is removed.",
+     "source": "https://www.rfc-editor.org/rfc/rfc1035"
+    },
+    {
+     "term": "CNAME",
+     "meaning": "An alias that makes one name resolve as another.",
+     "matters": "A CNAME to a third party service is a dependency, and a dangling one can be claimed by someone else.",
+     "defender": "Remove aliases when the service behind them is retired, and audit them quarterly.",
+     "source": "https://www.rfc-editor.org/rfc/rfc1035"
+    },
+    {
+     "term": "MX",
+     "meaning": "The mail exchangers that accept mail for the domain.",
+     "matters": "They name the mail provider, and a missing or misconfigured MX is how mail silently disappears.",
+     "defender": "Publish only the hosts you operate, with priorities that match your failover plan.",
+     "source": "https://www.rfc-editor.org/rfc/rfc5321"
+    },
+    {
+     "term": "TXT",
+     "meaning": "Free text attached to a name, used by many verification schemes.",
+     "matters": "SPF, DKIM selectors, site verification and DMARC reports all live here, so it is the domain's policy record.",
+     "defender": "Keep one SPF record only, keep it under ten lookups, and remove stale verification strings.",
+     "source": "https://www.rfc-editor.org/rfc/rfc1035"
+    },
+    {
+     "term": "NS",
+     "meaning": "The name servers that are authoritative for the zone.",
+     "matters": "They show who runs DNS for the domain and whether it is the registrar, a hoster or a self-hosted pair.",
+     "defender": "Use at least two providers or two networks, and keep the registrar lock on.",
+     "source": "https://www.rfc-editor.org/rfc/rfc1035"
+    },
+    {
+     "term": "SOA",
+     "meaning": "Start of authority: the primary server, the contact, and the timing values.",
+     "matters": "The serial number tells you when the zone last changed, and a very old serial suggests neglect.",
+     "defender": "Set refresh and retry values that match your change rate, and keep the contact reachable.",
+     "source": "https://www.rfc-editor.org/rfc/rfc1035"
+    },
+    {
+     "term": "CAA",
+     "meaning": "Certificate Authority Authorization, which lists the CAs allowed to issue for the name.",
+     "matters": "Without it, any CA can issue a certificate for the domain, and a mistake becomes a working certificate.",
+     "defender": "Publish CAA records for every CA you actually use, and include iodef so you hear about attempts.",
+     "source": "https://www.rfc-editor.org/rfc/rfc8659"
+    },
+    {
+     "term": "PTR",
+     "meaning": "The reverse record that maps an address back to a name.",
+     "matters": "A missing or generic PTR usually means a cloud address, and it affects mail reputation.",
+     "defender": "Set reverse records for mail servers, and keep them aligned with the forward name.",
+     "source": "https://www.rfc-editor.org/rfc/rfc1035"
+    },
+    {
+     "term": "AXFR zone transfer",
+     "meaning": "A request for the whole zone in one answer.",
+     "matters": "If a server allows it from anywhere, the complete list of names is handed over in one command.",
+     "defender": "Allow transfers only to the secondary servers, by address, and test that the refusal works.",
+     "source": "https://www.rfc-editor.org/rfc/rfc5936"
+    },
+    {
+     "term": "DNSSEC (DS, DNSKEY, RRSIG)",
+     "meaning": "Cryptographic signatures that let a resolver prove an answer was not altered.",
+     "matters": "Signed zones resist cache poisoning and spoofing, and a broken chain makes the domain unresolvable.",
+     "defender": "Sign the zone, publish the DS at the registrar, and monitor signature expiry.",
+     "source": "https://www.rfc-editor.org/rfc/rfc4033"
+    },
+    {
+     "term": "Wildcard record",
+     "meaning": "A record that answers for any name that does not exist.",
+     "matters": "It hides typos and unused names, and it makes subdomain enumeration unreliable because every guess resolves.",
+     "defender": "Use it only where a product needs it, and know that it changes what enumeration can prove.",
+     "source": "https://www.rfc-editor.org/rfc/rfc4592"
+    }
+   ]
+  },
+  {
+   "id": "headers",
+   "title": "HTTP response headers",
+   "summary": "Six headers carry most of the browser side defence, and the rest mostly leak information.",
+   "tools": [
+    "curl_headers",
+    "nikto",
+    "http_headers"
+   ],
+   "entries": [
+    {
+     "term": "Strict-Transport-Security",
+     "meaning": "Tells the browser to use HTTPS for this host for a set time, and optionally for subdomains. The header is usually called HSTS.",
+     "matters": "Without it, the first request of a session can still be downgraded to plain HTTP.",
+     "defender": "Send max-age of at least six months with includeSubDomains once every subdomain is ready.",
+     "source": "https://www.rfc-editor.org/rfc/rfc6797",
+     "recommended": true
+    },
+    {
+     "term": "Content-Security-Policy",
+     "meaning": "A list of sources the page may load scripts, styles, frames and images from.",
+     "matters": "It is the main defence against injected script, and a missing policy leaves the browser with no restriction.",
+     "defender": "Start in report-only mode, remove unsafe-inline, then enforce and keep the report endpoint watched.",
+     "source": "https://www.w3.org/TR/CSP3/",
+     "recommended": true
+    },
+    {
+     "term": "X-Content-Type-Options",
+     "meaning": "Stops the browser from guessing a response type that differs from the declared one.",
+     "matters": "Without nosniff, a text file can be interpreted as script in some browsers.",
+     "defender": "Send nosniff on every response, including errors and downloads.",
+     "source": "https://fetch.spec.whatwg.org/#x-content-type-options-header",
+     "recommended": true
+    },
+    {
+     "term": "X-Frame-Options",
+     "meaning": "Says whether the page may be framed by another site.",
+     "matters": "A framable login page enables clickjacking, where the user clicks a button they cannot see.",
+     "defender": "Send DENY or SAMEORIGIN, or express the same rule with frame-ancestors in the policy.",
+     "source": "https://html.spec.whatwg.org/multipage/browsers.html#x-frame-options",
+     "recommended": true
+    },
+    {
+     "term": "Referrer-Policy",
+     "meaning": "Controls how much of the current address is sent to the next site.",
+     "matters": "The default can leak paths, query strings and internal names to third parties.",
+     "defender": "Send strict-origin-when-cross-origin, or no-referrer where the site does not need it.",
+     "source": "https://www.w3.org/TR/referrer-policy/",
+     "recommended": true
+    },
+    {
+     "term": "Permissions-Policy",
+     "meaning": "Switches browser features such as camera, microphone and geolocation on or off per origin.",
+     "matters": "A site that does not use a feature should not leave it available to embedded content.",
+     "defender": "Name every feature you do not use and set it to an empty allow list.",
+     "source": "https://www.w3.org/TR/permissions-policy/",
+     "recommended": true
+    },
+    {
+     "term": "Cross-Origin-Opener-Policy",
+     "meaning": "Separates the page's browsing context from the pages that open it.",
+     "matters": "It closes a class of cross window attacks, including some that bypass site isolation.",
+     "defender": "Send same-origin where the site does not need popup communication.",
+     "source": "https://html.spec.whatwg.org/multipage/browsers.html#cross-origin-opener-policies"
+    },
+    {
+     "term": "Cross-Origin-Resource-Policy",
+     "meaning": "Says who may embed this resource from another origin.",
+     "matters": "It blocks a class of cross site data leaks through images and scripts.",
+     "defender": "Send same-origin or same-site on resources that are not meant to be shared.",
+     "source": "https://fetch.spec.whatwg.org/#cross-origin-resource-policy-header"
+    },
+    {
+     "term": "Set-Cookie flags",
+     "meaning": "Secure, HttpOnly and SameSite decide how a cookie may travel and who may read it.",
+     "matters": "A session cookie without HttpOnly is readable by injected script, and without Secure it can cross plain HTTP.",
+     "defender": "Set Secure, HttpOnly and SameSite=Lax or Strict on every session cookie, and scope the path tightly.",
+     "source": "https://datatracker.ietf.org/doc/draft-ietf-httpbis-rfc6265bis/"
+    },
+    {
+     "term": "Access-Control-Allow-Origin",
+     "meaning": "The origin allowed to read this response from a browser page.",
+     "matters": "A wildcard on an authenticated endpoint lets any site read the user's data.",
+     "defender": "Name the exact origins, never reflect the request origin blindly, and keep credentials off wildcard rules.",
+     "source": "https://fetch.spec.whatwg.org/#cors-protocol"
+    },
+    {
+     "term": "Server",
+     "meaning": "The product and often the version of the web server.",
+     "matters": "It saves an attacker a step by naming the software and its version.",
+     "defender": "Reduce it to a product name, or remove it, and keep the version current regardless.",
+     "source": "https://www.rfc-editor.org/rfc/rfc9110"
+    },
+    {
+     "term": "X-Powered-By",
+     "meaning": "The framework or language behind the page.",
+     "matters": "It tells you which framework to read about, and it is free information for anyone scanning.",
+     "defender": "Turn it off in the framework settings; it serves no purpose for users.",
+     "source": "https://www.rfc-editor.org/rfc/rfc9110"
+    },
+    {
+     "term": "X-XSS-Protection",
+     "meaning": "A legacy header that switched on an old browser filter.",
+     "matters": "Modern browsers ignore it, and some configurations of it introduced their own flaws.",
+     "defender": "Set it to 0 or remove it, and rely on Content-Security-Policy instead.",
+     "source": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-XSS-Protection"
+    }
+   ]
+  },
+  {
+   "id": "tls",
+   "title": "Certificates and TLS",
+   "summary": "What a certificate proves, what it does not, and how the handshake is graded.",
+   "tools": [
+    "sslscan",
+    "curl_headers",
+    "tls_certificate",
+    "certificate_logs"
+   ],
+   "entries": [
+    {
+     "term": "Validity dates",
+     "meaning": "The not-before and not-after fields of the certificate.",
+     "matters": "An expired certificate breaks the site for every user, and a very long validity hides bad renewal habits.",
+     "defender": "Automate renewal, alert on expiry at thirty days, and keep lifetimes short.",
+     "source": "https://www.rfc-editor.org/rfc/rfc5280"
+    },
+    {
+     "term": "Subject Alternative Names",
+     "meaning": "The list of names the certificate is valid for.",
+     "matters": "Extra names on one certificate reveal other services and internal hostnames.",
+     "defender": "Issue one certificate per set of names that belong together, and avoid internal names in public certificates.",
+     "source": "https://www.rfc-editor.org/rfc/rfc5280"
+    },
+    {
+     "term": "Chain of trust",
+     "meaning": "The intermediate certificates that connect the leaf to a trusted root.",
+     "matters": "A missing intermediate works in browsers that cache it and fails everywhere else.",
+     "defender": "Serve the full chain, and monitor the endpoint from outside your network.",
+     "source": "https://www.rfc-editor.org/rfc/rfc5280"
+    },
+    {
+     "term": "Key type and size",
+     "meaning": "The algorithm and length of the public key.",
+     "matters": "RSA below 2048 bits and small elliptic curves are no longer acceptable.",
+     "defender": "RSA 2048 or better, or ECDSA P-256, with a plan for rotation.",
+     "source": "https://wiki.mozilla.org/Security/Server_Side_TLS"
+    },
+    {
+     "term": "TLS 1.0 and 1.1",
+     "meaning": "Older protocol versions with known weaknesses in their construction.",
+     "matters": "They were deprecated by the IETF in 2021, and keeping them enabled widens what an attacker can try.",
+     "defender": "Disable both, and check that old clients are upgraded rather than accommodated.",
+     "source": "https://www.rfc-editor.org/rfc/rfc8996"
+    },
+    {
+     "term": "TLS 1.3",
+     "meaning": "The current version, with a shorter handshake and no legacy cipher modes.",
+     "matters": "Its absence is not a flaw, but its presence means the server is maintained.",
+     "defender": "Enable 1.3 alongside 1.2, and keep the cipher defaults of the library.",
+     "source": "https://www.rfc-editor.org/rfc/rfc8446"
+    },
+    {
+     "term": "Cipher suites",
+     "meaning": "The algorithms agreed for key exchange, encryption and authentication.",
+     "matters": "Export grade, RC4, 3DES and non forward secret suites are the ones to look for in a scan.",
+     "defender": "Prefer AEAD suites with forward secrecy, and order them so modern clients pick first.",
+     "source": "https://wiki.mozilla.org/Security/Server_Side_TLS"
+    },
+    {
+     "term": "Certificate Transparency logs",
+     "meaning": "Public append only logs of every certificate a CA issues.",
+     "matters": "They are the fastest way to find subdomains, including ones nobody meant to publish.",
+     "defender": "Monitor the logs for your domain and treat an unexpected entry as an incident.",
+     "source": "https://www.rfc-editor.org/rfc/rfc6962"
+    },
+    {
+     "term": "OCSP and stapling",
+     "meaning": "The protocol a client uses to ask whether a certificate was revoked.",
+     "matters": "Revocation only works if the client checks, and stapling makes the check fast and private.",
+     "defender": "Enable stapling at the server and monitor that it stays fresh.",
+     "source": "https://www.rfc-editor.org/rfc/rfc6960"
+    }
+   ]
+  },
+  {
+   "id": "email",
+   "title": "Email authentication",
+   "summary": "Three records decide whether a message claiming your domain is believed.",
+   "tools": [
+    "dig",
+    "host",
+    "email_security"
+   ],
+   "entries": [
+    {
+     "term": "SPF",
+     "meaning": "A TXT record listing the servers allowed to send mail for the domain.",
+     "matters": "It stops a stranger from sending as the domain, but it breaks on forwarding, so it is only one third of the answer.",
+     "defender": "Publish one record, keep it under ten DNS lookups, and finish with -all once the list is correct.",
+     "source": "https://www.rfc-editor.org/rfc/rfc7208"
+    },
+    {
+     "term": "DKIM",
+     "meaning": "A public key published as selector._domainkey, used to sign outgoing mail.",
+     "matters": "A valid signature proves the message was authorised and not altered in transit.",
+     "defender": "Sign every message, use 2048 bit keys, and rotate the selector once a year.",
+     "source": "https://www.rfc-editor.org/rfc/rfc6376"
+    },
+    {
+     "term": "DMARC",
+     "meaning": "A policy record that tells receivers what to do when SPF and DKIM both fail.",
+     "matters": "p=none only reports. Spoofed mail is still delivered until the policy reaches quarantine or reject.",
+     "defender": "Start at none with reports, fix what the reports show, then move to quarantine and finally reject.",
+     "source": "https://www.rfc-editor.org/rfc/rfc7489"
+    },
+    {
+     "term": "DMARC alignment",
+     "meaning": "The rule that the authenticated domain must match the From header, relaxed or strict.",
+     "matters": "A message can pass SPF for a different domain and still be spoofing yours without alignment.",
+     "defender": "Use relaxed alignment for the organisational domain, and strict only where subdomains never send.",
+     "source": "https://www.rfc-editor.org/rfc/rfc7489"
+    },
+    {
+     "term": "MTA-STS",
+     "meaning": "A published policy that tells senders to require TLS to your mail servers.",
+     "matters": "Without it, mail can fall back to plain SMTP when an attacker strips the TLS offer.",
+     "defender": "Publish the policy over HTTPS and in DNS, then move the mode to enforce.",
+     "source": "https://www.rfc-editor.org/rfc/rfc8461"
+    },
+    {
+     "term": "TLS reporting (TLS-RPT)",
+     "meaning": "A reporting address where senders describe TLS failures to your domain.",
+     "matters": "It turns silent downgrade attempts into something you can see.",
+     "defender": "Publish the record and watch the reports for a month before enforcing MTA-STS.",
+     "source": "https://www.rfc-editor.org/rfc/rfc8460"
+    }
+   ]
+  },
+  {
+   "id": "web",
+   "title": "Paths, status codes and methods",
+   "summary": "The small number of files and answers that describe how a site is put together.",
+   "tools": [
+    "curl_headers",
+    "nikto",
+    "gobuster_dir",
+    "whatweb"
+   ],
+   "entries": [
+    {
+     "term": "robots.txt",
+     "meaning": "A file that asks crawlers to stay out of certain paths.",
+     "matters": "It is a list of the paths the owner considers interesting, and it is public by design.",
+     "defender": "Do not use it to hide secrets; protect those paths with authentication.",
+     "source": "https://www.rfc-editor.org/rfc/rfc9309"
+    },
+    {
+     "term": "/.well-known/security.txt",
+     "meaning": "A standard file naming the security contact and disclosure policy.",
+     "matters": "Its presence shows the owner has thought about reports; its absence means a researcher has no address.",
+     "defender": "Publish it with Contact, Expires and Policy fields, and keep Expires in the future.",
+     "source": "https://www.rfc-editor.org/rfc/rfc9116"
+    },
+    {
+     "term": "sitemap.xml",
+     "meaning": "A list of the pages the owner wants indexed.",
+     "matters": "It maps the site faster than crawling and often names staging or legacy sections.",
+     "defender": "Keep it accurate, and never include internal hosts.",
+     "source": "https://www.sitemaps.org/protocol.html"
+    },
+    {
+     "term": "/.well-known/",
+     "meaning": "The reserved directory for standard files such as security.txt, change-password and ACME challenges.",
+     "matters": "A single request tells you which standards the site implements.",
+     "defender": "Serve only the files you need, and keep the directory free of backups.",
+     "source": "https://www.rfc-editor.org/rfc/rfc8615"
+    },
+    {
+     "term": "200, 301 and 302",
+     "meaning": "Success, permanent redirect and temporary redirect.",
+     "matters": "The redirect target is often a different host, a login page, or an internal name.",
+     "defender": "Use 301 for permanent moves, and keep redirect chains short.",
+     "source": "https://www.rfc-editor.org/rfc/rfc9110"
+    },
+    {
+     "term": "401 and 403",
+     "meaning": "Unauthenticated and authenticated but not allowed.",
+     "matters": "A 401 confirms the resource exists and names the authentication scheme; a 403 confirms it exists but is closed.",
+     "defender": "Return 404 instead of 403 for resources that should not be discoverable.",
+     "source": "https://www.rfc-editor.org/rfc/rfc9110"
+    },
+    {
+     "term": "404 and soft 404",
+     "meaning": "Not found, and a page that returns 200 with an error message.",
+     "matters": "Soft 404s make enumeration results unreliable, because every guess looks like a hit.",
+     "defender": "Return a real 404 status, and keep the error page free of stack traces.",
+     "source": "https://www.rfc-editor.org/rfc/rfc9110"
+    },
+    {
+     "term": "5xx",
+     "meaning": "Server errors that usually mean an unhandled input.",
+     "matters": "A verbose 500 page can name the framework, the file path and the database.",
+     "defender": "Log the detail on the server and return a short generic page to the client.",
+     "source": "https://www.rfc-editor.org/rfc/rfc9110"
+    },
+    {
+     "term": "OPTIONS and the Allow header",
+     "meaning": "A request that asks which methods a resource accepts.",
+     "matters": "The answer names PUT, DELETE or TRACE, which tells you what the application expects to receive.",
+     "defender": "Return only the methods the resource implements, and turn off TRACE.",
+     "source": "https://www.rfc-editor.org/rfc/rfc9110"
+    },
+    {
+     "term": "TRACE",
+     "meaning": "A diagnostic method that echoes the request back.",
+     "matters": "It can reflect headers and cookies into a response, which enables cross site scripting on old stacks.",
+     "defender": "Disable TRACE at the server or proxy.",
+     "source": "https://www.rfc-editor.org/rfc/rfc9110"
+    },
+    {
+     "term": "Directory listing",
+     "meaning": "An index page generated by the server when a directory has no index file.",
+     "matters": "It exposes backups, source files and uploads that were never meant to be browsed.",
+     "defender": "Turn autoindex off, and keep archives outside the web root.",
+     "source": "https://httpd.apache.org/docs/current/mod/mod_autoindex.html"
+    },
+    {
+     "term": "Dotfiles and backups",
+     "meaning": "Files such as .git/config, .env, index.php.bak and database.sql.",
+     "matters": "A published .git directory can be reconstructed into source code, and a .env often holds credentials.",
+     "defender": "Block dotfiles at the server, keep archives out of the web root, and scan deployments for them.",
+     "source": "https://owasp.org/www-project-top-ten/"
+    }
+   ]
+  },
+  {
+   "id": "fingerprint",
+   "title": "Technology fingerprints",
+   "summary": "How a site tells you what it runs, usually without meaning to.",
+   "tools": [
+    "whatweb",
+    "curl_headers",
+    "nikto"
+   ],
+   "entries": [
+    {
+     "term": "Cookie names",
+     "meaning": "Framework cookies such as PHPSESSID, JSESSIONID, ASP.NET_SessionId, laravel_session and csrftoken.",
+     "matters": "The cookie name identifies the stack before you read a single line of HTML.",
+     "defender": "Rename session cookies where the framework allows it, and keep them HttpOnly and Secure.",
+     "source": "https://owasp.org/www-project-web-security-testing-guide/"
+    },
+    {
+     "term": "Default error pages",
+     "meaning": "The stock 404 and 500 pages shipped with a server or framework.",
+     "matters": "They name the product and version, and sometimes the absolute path of the application.",
+     "defender": "Replace them with a page that says nothing about the stack.",
+     "source": "https://owasp.org/www-project-web-security-testing-guide/"
+    },
+    {
+     "term": "Favicon hash",
+     "meaning": "The hash of the site icon, which is stable across a product's default theme.",
+     "matters": "It identifies products even when headers are stripped, and it links a host to a known deployment.",
+     "defender": "Use a custom icon where the default one reveals an appliance or a framework.",
+     "source": "https://www.shodan.io/"
+    },
+    {
+     "term": "meta generator",
+     "meaning": "An HTML tag that names the CMS and its version.",
+     "matters": "It is the fastest way to learn that a site runs WordPress, Drupal or a site builder.",
+     "defender": "Remove the tag in the theme, and keep the CMS current regardless.",
+     "source": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/meta"
+    },
+    {
+     "term": "CDN and edge headers",
+     "meaning": "Headers such as cf-ray, x-azure-ref, x-amz-cf-id and x-cache.",
+     "matters": "They show that a CDN sits in front, which changes what a port scan can reach and what an IP lookup means.",
+     "defender": "Keep the origin unreachable directly, and restrict it to the CDN's ranges.",
+     "source": "https://developers.cloudflare.com/fundamentals/reference/http-headers/"
+    },
+    {
+     "term": "WAF behaviour",
+     "meaning": "A block page, a challenge, or a sudden change of status code after a payload.",
+     "matters": "It tells you the request was filtered, not that the application is safe.",
+     "defender": "Tune the rules against false positives, and keep the application patched behind the WAF.",
+     "source": "https://owasp.org/www-project-modsecurity-core-rule-set/"
+    },
+    {
+     "term": "Version strings",
+     "meaning": "Version numbers in headers, scripts, comments or asset paths.",
+     "matters": "They turn a generic finding into a specific one, because you know which advisories apply.",
+     "defender": "Remove version strings from responses and asset URLs, and patch on a schedule.",
+     "source": "https://owasp.org/www-project-web-security-testing-guide/"
+    }
+   ]
+  },
+  {
+   "id": "network",
+   "title": "Registration and network path",
+   "summary": "Who owns the address, where it sits, and what the route to it says.",
+   "tools": [
+    "whois",
+    "traceroute",
+    "dig",
+    "host",
+    "ip_info"
+   ],
+   "entries": [
+    {
+     "term": "whois and RDAP",
+     "meaning": "Registration data for a domain or an IP network: registrar, dates, contacts, abuse address.",
+     "matters": "It names the responsible party and the age of the domain, which matters when you report a finding.",
+     "defender": "Keep the abuse contact current, and use RDAP where the registry supports it.",
+     "source": "https://www.icann.org/resources/pages/rdap-2018-08-30-en"
+    },
+    {
+     "term": "RIR",
+     "meaning": "The regional internet registry that allocated the address block: ARIN, RIPE NCC, APNIC, LACNIC or AFRINIC.",
+     "matters": "It tells you which registry holds the record and which policy applies to the address.",
+     "defender": "Contact the registry's abuse address when the network owner does not answer.",
+     "source": "https://www.arin.net/"
+    },
+    {
+     "term": "ASN",
+     "meaning": "The autonomous system number that announces the address block.",
+     "matters": "It groups addresses by operator, so one lookup can map a whole hosting provider or a corporate range.",
+     "defender": "Keep your announcements accurate, and use RPKI so others can validate them.",
+     "source": "https://www.rfc-editor.org/rfc/rfc1930"
+    },
+    {
+     "term": "Reverse DNS",
+     "meaning": "The PTR record for an address, often a provider generated name.",
+     "matters": "It reveals the provider, the region and sometimes the service, such as a mail relay or a load balancer.",
+     "defender": "Set meaningful PTR records for mail servers and remove stale ones for retired addresses.",
+     "source": "https://www.rfc-editor.org/rfc/rfc1035"
+    },
+    {
+     "term": "traceroute hops",
+     "meaning": "The routers between you and the target, when they answer.",
+     "matters": "The path shows the networks in between, including filtering devices and the point where latency jumps.",
+     "defender": "Do not rely on it for inventory; routers rate limit and paths change.",
+     "source": "https://www.rfc-editor.org/rfc/rfc1393"
+    },
+    {
+     "term": "Anycast and CDN ranges",
+     "meaning": "One address served from many locations, published as a list by the provider.",
+     "matters": "A scan against an anycast address reaches whichever node is nearest, not the origin server.",
+     "defender": "Publish your ranges and keep the origin restricted to them.",
+     "source": "https://www.cloudflare.com/ips/"
+    },
+    {
+     "term": "BGP and RPKI",
+     "meaning": "The routing protocol between networks, and the signed records that validate announcements.",
+     "matters": "A hijacked prefix redirects traffic without touching the target's servers.",
+     "defender": "Publish ROAs for your prefixes and monitor for unexpected announcements.",
+     "source": "https://www.rfc-editor.org/rfc/rfc6480"
+    },
+    {
+     "term": "IP reputation",
+     "meaning": "Public blocklists and reputation feeds that score an address.",
+     "matters": "A listed address has mail rejected and traffic filtered, which is a finding about the owner's hygiene.",
+     "defender": "Monitor the lists you care about, and fix the cause before requesting removal.",
+     "source": "https://www.spamhaus.org/"
+    }
+   ]
+  },
+  {
+   "id": "risk",
+   "title": "Risk, permission and law",
+   "summary": "A scope file records permission. It does not create it.",
+   "tools": [],
+   "entries": [
+    {
+     "term": "Passive, active, intrusive",
+     "meaning": "The three tiers BlackLeg uses. Passive reads public data, active sends requests to the target, intrusive may disturb it.",
+     "matters": "The tier decides whether a step needs the scope to allow intrusive work and an explicit flag on the command line.",
+     "defender": "Run the passive checks first, and treat every intrusive step as one that needs a reason and a time window.",
+     "source": "https://www.rfc-editor.org/rfc/rfc9110"
+    },
+    {
+     "term": "The scope file",
+     "meaning": "A local record of targets, the person who authorised the work, and the reason.",
+     "matters": "It is what the program checks before every step, and it is also the first thing a reviewer reads.",
+     "defender": "Keep it with the engagement records, and write it before the first command runs.",
+     "source": "https://www.pentest-standard.org/"
+    },
+    {
+     "term": "Written authorisation",
+     "meaning": "A signed document that names the targets, the dates, the contacts and what is out of bounds.",
+     "matters": "Verbal permission is not evidence. An authorisation that predates the change of ownership is not either.",
+     "defender": "Store it, check the dates, and stop when the window closes.",
+     "source": "https://www.ncsc.gov.uk/collection/penetration-testing"
+    },
+    {
+     "term": "Availability and rate",
+     "meaning": "How much traffic the target can take before it stops serving users.",
+     "matters": "A directory brute force or a full port scan can take down a small appliance, which is an outage you caused.",
+     "defender": "Cap threads and request rate, avoid peak hours, and keep a contact who can stop the run.",
+     "source": "https://www.ncsc.gov.uk/collection/penetration-testing"
+    },
+    {
+     "term": "Personal data",
+     "meaning": "Any data that identifies a person, including logs, mailboxes and database rows.",
+     "matters": "Collecting it during a test creates obligations that outlive the engagement.",
+     "defender": "Collect the minimum needed as evidence, store it encrypted, and delete it on the agreed date.",
+     "source": "https://gdpr-info.eu/art-5-gdpr/"
+    },
+    {
+     "term": "Responsible disclosure",
+     "meaning": "Telling the owner about a finding in a way that lets them fix it before it is public.",
+     "matters": "A public report before a fix turns a finding into an incident for real users.",
+     "defender": "Send the report to the published security contact, agree a timeline, and retest before publishing.",
+     "source": "https://www.ncsc.gov.uk/information/vulnerability-disclosure-guidance"
+    }
+   ]
+  },
+  {
+   "id": "workflow",
+   "title": "Reading a session",
+   "summary": "What to do with the output once the steps have run.",
+   "tools": [
+    "ask"
+   ],
+   "entries": [
+    {
+     "term": "Order of checks",
+     "meaning": "Registration, then DNS, then certificates, then headers, then ports, then web paths.",
+     "matters": "Each step narrows the next one, so cheap public data comes before anything that touches the host.",
+     "defender": "Keep the order in the playbook, and note when a step was skipped and why.",
+     "source": "https://www.pentest-standard.org/"
+    },
+    {
+     "term": "steps.jsonl",
+     "meaning": "One JSON object per executed step: command, exit code, duration and output.",
+     "matters": "It is the record that lets someone else reproduce the run without repeating your guesses.",
+     "defender": "Keep it with the report, and do not edit it after the run.",
+     "source": "https://www.pentest-standard.org/"
+    },
+    {
+     "term": "report.md",
+     "meaning": "The written deliverable: authorisation, refusals, commands and output.",
+     "matters": "A finding without the command that produced it is an opinion.",
+     "defender": "Write the impact and the fix in the same section, and keep the raw output in the appendix.",
+     "source": "https://owasp.org/www-project-web-security-testing-guide/"
+    },
+    {
+     "term": "Reproducing a finding",
+     "meaning": "Running the same command against the same target and getting the same result.",
+     "matters": "A finding that cannot be reproduced cannot be fixed with confidence.",
+     "defender": "Record the time, the source address and the exact command, then run it twice.",
+     "source": "https://www.pentest-standard.org/"
+    },
+    {
+     "term": "Severity",
+     "meaning": "A judgement of impact and likelihood, not a label from a scanner.",
+     "matters": "A missing header and an open database are not the same finding, and a report that treats them alike loses trust.",
+     "defender": "Score impact first, then likelihood, then write one sentence of reasoning.",
+     "source": "https://www.first.org/cvss/"
+    },
+    {
+     "term": "Retest",
+     "meaning": "Running the specific checks again after the fix.",
+     "matters": "It closes the loop and proves the fix rather than the intention.",
+     "defender": "Retest the exact command, record the new output, and date it.",
+     "source": "https://www.ncsc.gov.uk/collection/penetration-testing"
+    }
+   ]
+  }
+ ],
+ "lists": {
+  "subdomains": {
+   "description": "Common hostnames to check in DNS and certificate logs. A name is a guess until it resolves.",
+   "items": [
+    "www",
+    "mail",
+    "smtp",
+    "imap",
+    "pop",
+    "webmail",
+    "vpn",
+    "remote",
+    "portal",
+    "intranet",
+    "extranet",
+    "admin",
+    "api",
+    "app",
+    "dev",
+    "staging",
+    "test",
+    "qa",
+    "uat",
+    "demo",
+    "beta",
+    "cdn",
+    "static",
+    "assets",
+    "img",
+    "media",
+    "files",
+    "download",
+    "blog",
+    "shop",
+    "support",
+    "help",
+    "docs",
+    "wiki",
+    "git",
+    "gitlab",
+    "jenkins",
+    "ci",
+    "jira",
+    "confluence",
+    "db",
+    "sql",
+    "backup",
+    "old",
+    "new",
+    "m",
+    "mobile",
+    "secure",
+    "sso",
+    "auth",
+    "login",
+    "id",
+    "status",
+    "monitor",
+    "grafana",
+    "kibana",
+    "ns1",
+    "ns2",
+    "dns1",
+    "dns2"
+   ]
+  },
+  "paths": {
+   "description": "Files that describe a site before any content is read. Each one is a single GET.",
+   "items": [
+    "/robots.txt",
+    "/sitemap.xml",
+    "/.well-known/security.txt",
+    "/.well-known/change-password",
+    "/.well-known/openid-configuration",
+    "/humans.txt",
+    "/ads.txt",
+    "/crossdomain.xml",
+    "/favicon.ico",
+    "/.git/HEAD",
+    "/.env",
+    "/server-status",
+    "/phpinfo.php",
+    "/admin/",
+    "/login",
+    "/wp-login.php",
+    "/wp-json/",
+    "/xmlrpc.php",
+    "/api/",
+    "/graphql",
+    "/swagger.json",
+    "/openapi.json",
+    "/actuator",
+    "/actuator/health",
+    "/metrics",
+    "/healthz",
+    "/backup.zip",
+    "/index.php.bak",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/Dockerfile",
+    "/.DS_Store"
+   ]
+  },
+  "ports": {
+   "description": "Service ports worth naming in a scope before a scan, with the usual reason.",
+   "items": [
+    "21",
+    "22",
+    "23",
+    "25",
+    "53",
+    "80",
+    "110",
+    "143",
+    "389",
+    "443",
+    "445",
+    "465",
+    "587",
+    "636",
+    "993",
+    "995",
+    "1433",
+    "1521",
+    "2049",
+    "2375",
+    "2376",
+    "3000",
+    "3306",
+    "3389",
+    "5432",
+    "5601",
+    "5900",
+    "6379",
+    "8000",
+    "8080",
+    "8081",
+    "8443",
+    "8888",
+    "9000",
+    "9200",
+    "9300",
+    "11211",
+    "27017"
+   ]
+  }
+ }
+}

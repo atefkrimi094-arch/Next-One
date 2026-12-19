@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from . import knowledge
 from .executor import Result
 from .scope import Scope
 
@@ -21,6 +22,44 @@ def _fence(text: str, limit: int = MAX_OUTPUT_LINES) -> str:
     if len(lines) > limit:
         lines = lines[:limit] + [f"... {len(lines) - limit} more lines in steps.jsonl"]
     return "```\n" + "\n".join(lines) + "\n```"
+
+
+def _headers_seen(results: list[Result]) -> set[str]:
+    seen = set()
+    for result in results:
+        if result.step.tool != "curl_headers":
+            continue
+        for line in (result.stdout or "").splitlines():
+            name, colon, _ = line.partition(":")
+            if colon and name.strip() and " " not in name.strip():
+                seen.add(name.strip().lower())
+    return seen
+
+
+def _header_table(results: list[Result]) -> list[str]:
+    seen = _headers_seen(results)
+    if not seen:
+        return []
+    try:
+        rows = [(entry, entry["term"].lower() in seen) for entry in knowledge.recommended()]
+    except LookupError:
+        return []
+    if not rows:
+        return []
+    parts = [
+        "## What the headers mean",
+        "",
+        "From the reference data inside BlackLeg. A missing header is a question, not a verdict.",
+        "",
+        "| Header | State | Why it matters |",
+        "| --- | --- | --- |",
+    ]
+    parts += [
+        f"| {entry['term']} | {'present' if present else 'missing'} | {entry['matters']} |"
+        for entry, present in rows
+    ]
+    parts.append("")
+    return parts
 
 
 def render(
@@ -64,6 +103,8 @@ def render(
 
     if not results:
         parts += ["## Nothing ran", "", "No step passed the guard rails.", ""]
+
+    parts += _header_table(results)
 
     parts += [
         "---",

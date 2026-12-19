@@ -34,7 +34,7 @@ import dev.blackleg.app.ui.theme.TextHigh
 import dev.blackleg.app.ui.theme.TextMuted
 
 @Composable
-fun LearnScreen(onBack: () -> Unit, onOpenLesson: (String) -> Unit) {
+fun LearnScreen(onBack: () -> Unit, onOpenLesson: (String) -> Unit, onOpenReference: () -> Unit) {
     LabScaffold("Field notes", "Nine short lessons", onBack) { padding ->
         ScreenColumn(padding) {
             Text(
@@ -42,6 +42,14 @@ fun LearnScreen(onBack: () -> Unit, onOpenLesson: (String) -> Unit) {
                     "each one covers a single idea you can use the same day.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextMuted,
+            )
+            ListRow(
+                title = "Reference",
+                subtitle = "What the output means: ports, DNS, headers, TLS, email and more",
+                icon = Icons.AutoMirrored.Outlined.MenuBook,
+                accent = Sky,
+                trailing = "look up",
+                onClick = onOpenReference,
             )
             Lessons.all.forEach { lesson ->
                 ListRow(

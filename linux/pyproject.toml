@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "blackleg"
-version = "2.2.0"
+version = "2.3.0"
 description = "Scope-guarded reconnaissance that drives Kali tools from a local or cloud model"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,3 +21,6 @@ Homepage = "https://github.com/atefkrimi094-arch/Next-One"
 
 [tool.setuptools]
 packages = ["blackleg"]
+
+[tool.setuptools.package-data]
+blackleg = ["data/*.json"]

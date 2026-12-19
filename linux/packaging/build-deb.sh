@@ -22,6 +22,8 @@ install -d "$pkg/DEBIAN" "$pkg/usr/bin" "$lib" \
            "$pkg/usr/share/doc/blackleg" "$pkg/usr/share/man/man1"
 
 install -m 0644 "$src"/blackleg/*.py "$lib/"
+install -d "$lib/data"
+install -m 0644 "$src"/blackleg/data/*.json "$lib/data/"
 
 install -m 0644 "$src/README.md" "$pkg/usr/share/doc/blackleg/README.md"
 install -m 0644 "$here/debian/copyright" "$pkg/usr/share/doc/blackleg/copyright"

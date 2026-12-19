@@ -22,6 +22,15 @@ tool.
 .B guide
 Print the manual that ships inside the program.
 .TP
+.B knowledge \fI[topic]\fR \fI[term]\fR
+Print what the output means, from the reference data inside the program. With
+no argument it lists the ten topics and the three lists; with a topic it prints
+every entry; with a term it narrows that topic.
+.B \-\-find
+searches every topic and
+.B \-\-list
+prints subdomains, paths or ports, one per line.
+.TP
 .B doctor
 Show the Python version, the data directory, the model endpoint and which
 catalogue tools are installed.
@@ -97,6 +106,10 @@ Data directory. Default \fI~/.local/share/blackleg\fR.
 .I ~/.config/blackleg/config.json
 Providers and MCP servers. Keys are named through environment variables, never
 written here.
+.TP
+.I /usr/lib/python3/dist-packages/blackleg/data/knowledge.json
+The reference data. A missing file is reported by
+.BR doctor .
 .TP
 .I ~/.local/share/blackleg/plugins/
 One Python file per plugin, each defining TOOLS.

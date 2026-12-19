@@ -60,7 +60,7 @@ data class AiSettings(
 sealed interface AiTurn {
     data class User(val text: String) : AiTurn
     data class Reply(val text: String) : AiTurn
-    data class Step(val label: String) : AiTurn
+    data class Step(val label: String, val hint: String = "") : AiTurn
     data class Problem(val text: String) : AiTurn
 }
 
@@ -215,12 +215,13 @@ class AiClient(private val settings: AiSettings) {
      */
     suspend fun ask(
         history: List<Pair<String, String>>,
+        system: String = AI_SYSTEM_PROMPT,
         onStep: (String) -> Unit = {},
     ): String = withContext(Dispatchers.IO) {
         val messages = mutableListOf<JsonObject>()
         messages += buildJsonObject {
             put("role", "system")
-            put("content", AI_SYSTEM_PROMPT)
+            put("content", system)
         }
         history.forEach { (role, content) ->
             messages += buildJsonObject {

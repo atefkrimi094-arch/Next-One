@@ -83,6 +83,16 @@ class ChatTest(unittest.TestCase):
         self.run_chat(["hello", ":quit"], model)
         self.assertIn("plain answer", self.text())
 
+    def test_knowledge_command_answers_from_the_reference_data(self):
+        self.run_chat([":knowledge dmarc", ":quit"])
+        text = self.text()
+        self.assertIn("DMARC", text)
+        self.assertIn("reports", text)
+
+    def test_knowledge_command_without_a_term_explains_itself(self):
+        self.run_chat([":knowledge", ":quit"])
+        self.assertIn("usage: :knowledge", self.text())
+
     def test_quit_stops_the_loop(self):
         self.assertEqual(self.run_chat([":quit"]), 0)
 

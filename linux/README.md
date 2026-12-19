@@ -16,12 +16,12 @@ Prebuilt files are on the [releases page](https://github.com/atefkrimi094-arch/N
 
 | File | Platform | Needs |
 | --- | --- | --- |
-| `blackleg_2.2.0_all.deb` | Debian, Ubuntu, Kali | nothing beyond Python 3.10+ |
+| `blackleg_2.3.0_all.deb` | Debian, Ubuntu, Kali | nothing beyond Python 3.10+ |
 | `blackleg-linux-x86_64` | Any x86-64 Linux | nothing |
 | `blackleg.exe` | Windows 10 and later | nothing |
 
 ```bash
-sudo apt install ./blackleg_2.2.0_all.deb    # Debian family, with the man page
+sudo apt install ./blackleg_2.3.0_all.deb    # Debian family, with the man page
 chmod +x blackleg-linux-x86_64               # or the standalone binary
 ./blackleg-linux-x86_64 doctor
 ```
@@ -115,6 +115,7 @@ Run 3 step(s) against example.com? [y/N]
 | `blackleg setup [--script bash\|powershell] [--write PATH] [--run] [--tool NAME]` | What is missing and how to get it. Nothing runs without `--run` |
 | `blackleg plugins list\|dir` | Plugin files that loaded, and where to put them |
 | `blackleg mcp servers\|tools\|call` | Configured MCP servers, the tools they offer, and a scoped call |
+| `blackleg knowledge [TOPIC] [TERM] [--find TEXT] [--list NAME] [--json]` | What the output means, from the data inside the program |
 | `blackleg models [--provider NAME]` | What the endpoint says it serves |
 | `blackleg chat [--provider NAME] [--no-stream]` | A conversation with the model. Nothing runs |
 | `blackleg tools [--risk passive\|active\|intrusive]` | The catalogue with risk tiers |
@@ -303,9 +304,35 @@ when it does not. In here the model cannot run anything: it describes commands, 
 | `:help` | The list |
 | `:models` | Ask the endpoint what it serves |
 | `:tools` | The catalogue and what is installed |
+| `:knowledge dmarc` | What the reference data says about a term |
 | `:clear` | Forget the conversation |
 | `:save` | Write the transcript to the data directory |
 | `:quit` | Leave |
+
+---
+
+## The reference data
+
+`linux/blackleg/data/knowledge.json` is the source of truth: 101 entries in ten topics, each
+with what the thing is, why it matters, what the owner should do, and a source URL. The app
+carries a byte-identical copy in `android/app/src/main/assets/`, and a test fails when the two
+drift. After editing the file, run:
+
+```bash
+python3 tools/sync-knowledge.py
+```
+
+| Command | Effect |
+| --- | --- |
+| `blackleg knowledge` | Topics, entry counts, and the lists |
+| `blackleg knowledge headers` | One topic, in full |
+| `blackleg knowledge headers hsts` | Entries in that topic that match a term |
+| `blackleg knowledge --find dmarc` | Search every topic |
+| `blackleg knowledge --list subdomains` | Print a list, one item per line |
+| `blackleg knowledge --json` | The same, machine readable |
+
+The planner gets the entries for the tools in the catalogue, and `chat` gets a compact brief.
+The lists — subdomains, paths, ports — are prompts for a test plan, not facts.
 
 ---
 

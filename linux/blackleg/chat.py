@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Callable
 
-from . import __version__, config, registry
+from . import __version__, config, knowledge, registry
 from .llm import LLM, LLMError
 
 SYSTEM = """You are BlackLeg, a reconnaissance assistant for an engineer who holds
@@ -25,11 +25,20 @@ written authorisation for the targets they name.
 HELP = """\
 :help      this list
 :models    ask the endpoint what models it serves
+:knowledge what the reference data says about a term
 :tools     list the tool catalogue and what is installed
 :clear     forget the conversation so far
 :save      write the transcript to the data directory
 :quit      leave
 """
+
+
+def grounded(base: str = SYSTEM) -> str:
+    """The system prompt plus the reference data that ships with the program."""
+    try:
+        return base + "\n\n" + knowledge.brief()
+    except LookupError:
+        return base
 
 
 class Transcript:
@@ -98,6 +107,18 @@ def repl(
                 for tool in registry.catalogue():
                     mark = "ok " if tool.available() else "-- "
                     out(f"  {mark}{tool.name:<14} {tool.risk:<9} {tool.summary}")
+            elif command.startswith(":knowledge"):
+                query = line[len(":knowledge"):].strip()
+                if not query:
+                    out("usage: :knowledge dmarc")
+                    continue
+                hits = knowledge.find(query)[:3]
+                if not hits:
+                    out(f"nothing in the reference data matches {query!r}")
+                for tid, entry in hits:
+                    out(f"  {entry['term']} [{tid}]")
+                    out(f"    {entry['meaning']}")
+                    out(f"    why: {entry['matters']}")
             elif command == ":save":
                 out(f"transcript  {_save(transcript, llm.config.model)}")
             else:

@@ -20,8 +20,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,9 +48,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.blackleg.app.data.AI_SYSTEM_PROMPT
 import dev.blackleg.app.data.AiClient
 import dev.blackleg.app.data.AiSettings
 import dev.blackleg.app.data.AiTurn
+import dev.blackleg.app.data.Knowledge
 import dev.blackleg.app.data.Prefs
 import dev.blackleg.app.data.friendlyMessage
 import dev.blackleg.app.ui.ActionButton
@@ -105,8 +107,13 @@ fun AiScreen(onBack: () -> Unit) {
                         else -> null
                     }
                 }
-                val reply = AiClient(settings).ask(history) { label ->
-                    scope.launch { turns += AiTurn.Step(label) }
+                val reference = runCatching { Knowledge.load(context) }.getOrNull()
+                val reply = AiClient(settings).ask(
+                    history,
+                    system = reference?.let { Knowledge.grounded(context) } ?: AI_SYSTEM_PROMPT,
+                ) { label ->
+                    val hint = reference?.forTool(label)?.summary.orEmpty()
+                    scope.launch { turns += AiTurn.Step(label, hint) }
                 }
                 turns += AiTurn.Reply(reply)
             } catch (e: CancellationException) {
@@ -126,7 +133,7 @@ fun AiScreen(onBack: () -> Unit) {
         actions = {
             IconButton(onClick = { editing = !editing }) {
                 Icon(
-                    if (editing) Icons.Outlined.Chat else Icons.Outlined.Tune,
+                    if (editing) Icons.AutoMirrored.Outlined.Chat else Icons.Outlined.Tune,
                     contentDescription = if (editing) "Back to the conversation" else "Endpoint settings",
                     tint = TextHigh,
                 )
@@ -296,10 +303,15 @@ private fun TurnBubble(turn: AiTurn) {
             }
         }
 
-        is AiTurn.Step -> Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Search, contentDescription = null, tint = Sky, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.width(6.dp))
-            Pill(turn.label, Sky)
+        is AiTurn.Step -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Search, contentDescription = null, tint = Sky, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(6.dp))
+                Pill(turn.label, Sky)
+            }
+            if (turn.hint.isNotEmpty()) {
+                Text(turn.hint, style = MaterialTheme.typography.bodySmall, color = TextMuted)
+            }
         }
 
         is AiTurn.Problem -> NoticeBox(

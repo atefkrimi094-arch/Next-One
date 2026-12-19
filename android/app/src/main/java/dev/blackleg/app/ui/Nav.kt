@@ -26,6 +26,8 @@ import dev.blackleg.app.ui.screens.HeadersScreen
 import dev.blackleg.app.ui.screens.HomeScreen
 import dev.blackleg.app.ui.screens.IpScreen
 import dev.blackleg.app.ui.screens.JwtScreen
+import dev.blackleg.app.ui.screens.KnowledgeScreen
+import dev.blackleg.app.ui.screens.KnowledgeTopicScreen
 import dev.blackleg.app.ui.screens.LearnScreen
 import dev.blackleg.app.ui.screens.LessonScreen
 import dev.blackleg.app.ui.screens.MethodsScreen
@@ -57,8 +59,12 @@ object Routes {
     const val LEARN = "learn"
     const val ABOUT = "about"
     const val LESSON = "lesson/{id}"
+    const val KNOWLEDGE = "knowledge"
+    const val KNOWLEDGE_TOPIC = "knowledge/{id}"
 
     fun lesson(id: String): String = "lesson/$id"
+
+    fun knowledgeTopic(id: String): String = "knowledge/$id"
 }
 
 @Composable
@@ -99,7 +105,20 @@ fun BlackLegApp() {
         composable(Routes.PASSPHRASE) { PassphraseScreen(back) }
         composable(Routes.PORTS) { PortsScreen(back) }
         composable(Routes.LEARN) {
-            LearnScreen(onBack = back, onOpenLesson = { id -> nav.navigate(Routes.lesson(id)) })
+            LearnScreen(
+                onBack = back,
+                onOpenLesson = { id -> nav.navigate(Routes.lesson(id)) },
+                onOpenReference = { nav.navigate(Routes.KNOWLEDGE) },
+            )
+        }
+        composable(Routes.KNOWLEDGE) {
+            KnowledgeScreen(onBack = back, onOpenTopic = { id -> nav.navigate(Routes.knowledgeTopic(id)) })
+        }
+        composable(
+            route = Routes.KNOWLEDGE_TOPIC,
+            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+        ) { entry ->
+            KnowledgeTopicScreen(entry.arguments?.getString("id").orEmpty(), back)
         }
         composable(
             route = Routes.LESSON,

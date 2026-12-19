@@ -11,6 +11,7 @@ import json
 import re
 
 from . import playbooks, registry
+from . import knowledge
 from .executor import Step
 from .llm import LLM, LLMError
 from .scope import Scope
@@ -56,6 +57,10 @@ def prompt(objective: str, scope: Scope, allow_intrusive: bool = False, mcp_tool
     extra = _mcp_text(mcp_tools or [])
     if extra:
         text += f"\n\nMCP tools (name them exactly):\n{extra}"
+    try:
+        text += "\n\n" + knowledge.brief_for([tool.name for tool in registry.catalogue()])
+    except LookupError:
+        pass
     return text
 
 

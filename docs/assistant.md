@@ -157,6 +157,27 @@ with a small budget, and use "Forget this endpoint" on a shared device.
 
 ---
 
+## The reference data
+
+One JSON file, `linux/blackleg/data/knowledge.json`, ships inside the `.deb`, the `.exe`, the
+standalone binary and the APK. Ten topics, 101 entries, each with a meaning, a reason it matters,
+the owner's fix and a source. The app reads a copy in its assets; `tools/sync-knowledge.py`
+copies the file and a test fails when the two differ.
+
+| Surface | How it uses the file |
+| --- | --- |
+| `ask` | The planner receives the entries for the tools in the catalogue |
+| `chat` | The system prompt carries a compact brief, and `:knowledge` looks up a term |
+| `ask --execute` | The report gains a "What the headers mean" table after a header check |
+| `doctor` | Prints the entry count, and says when the file is missing |
+| Android assistant | The system prompt carries the brief, and each tool step shows its topic summary |
+| Android Reference screen | Browse every topic, from Field notes |
+
+A missing file is a packaging bug, not a normal state: `doctor` says so, and `knowledge` exits
+with a message instead of pretending the topic is empty.
+
+---
+
 ## Configuration
 
 `~/.config/blackleg/config.json`, with `BLACKLEG_CONFIG` to point elsewhere:

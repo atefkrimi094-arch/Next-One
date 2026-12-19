@@ -100,6 +100,30 @@ THE MODEL
   The transcript is saved with :save.
 
 ---------------------------------------------------------------------------
+THE REFERENCE DATA
+
+  101 entries in ten topics ship inside the program: ports, DNS
+  records, HTTP headers, TLS, email authentication, web paths, fingerprints,
+  registration and network path, risk and law, and how to read a session.
+  Each entry says what the thing is, why it matters, and what the owner
+  should do about it. The app carries the same file.
+
+  The planner and chat send the relevant part of it to the model, so an
+  answer about a missing header comes from this file rather than from the
+  model's memory. A report also gains a "What the headers mean" table.
+
+  blackleg knowledge                  the topics and the lists
+  blackleg knowledge headers          one topic, in full
+  blackleg knowledge headers hsts     one entry
+  blackleg knowledge --find dmarc     search every topic
+  blackleg knowledge --list ports     a plain list, one per line
+  blackleg knowledge --json           machine readable
+
+  The lists are subdomains, paths and ports. They are prompts for a test
+  plan, not facts: a name is real only when it resolves, and only when you
+  are authorised to look.
+
+---------------------------------------------------------------------------
 PLUGINS
 
   A plugin is one Python file in ~/.local/share/blackleg/plugins/ that defines

@@ -21,7 +21,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import __version__, chat, config, guide, install, mcp, plugins, registry, report
+from . import __version__, chat, config, guide, install, knowledge, mcp, plugins, registry, report
 from .executor import Blocked, Executor
 from .llm import LLM, LLMError
 from .planner import plan
@@ -98,6 +98,13 @@ def build_parser() -> argparse.ArgumentParser:
     chat_cmd.add_argument("--system", help="replace the system prompt")
     chat_cmd.add_argument("--no-stream", action="store_true")
 
+    know = sub.add_parser("knowledge", help="what the output means: the reference data inside the program")
+    know.add_argument("topic", nargs="?", help="one topic, for example headers")
+    know.add_argument("term", nargs="?", help="narrow a topic to entries matching this text")
+    know.add_argument("--find", metavar="TEXT", help="search every topic")
+    know.add_argument("--list", metavar="NAME", help="print a list: subdomains, paths or ports")
+    know.add_argument("--json", action="store_true", help="machine readable output")
+
     return parser
 
 
@@ -109,6 +116,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "setup":
         return setup_command(args)
+    if args.command == "knowledge":
+        return knowledge_command(args)
 
     plugins.load()
 
@@ -131,6 +140,100 @@ def main(argv: list[str] | None = None) -> int:
     return 2
 
 
+def knowledge_command(args: argparse.Namespace) -> int:
+    try:
+        return _knowledge(args)
+    except LookupError as exc:
+        print(f"blackleg: {exc}", file=sys.stderr)
+        return 1
+
+
+def _knowledge(args: argparse.Namespace) -> int:
+    if args.list:
+        if args.list not in knowledge.lists():
+            names = ", ".join(knowledge.lists())
+            print(f"no list named {args.list}; available: {names}", file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps({"name": args.list, **knowledge.lists()[args.list]}, indent=2))
+        else:
+            print("\n".join(knowledge.items(args.list)))
+        return 0
+
+    if args.find:
+        hits = knowledge.find(args.find, args.topic)
+        if args.json:
+            print(json.dumps([{"topic": tid, **entry} for tid, entry in hits], indent=2))
+            return 0
+        if not hits:
+            print(f"nothing matches {args.find!r}")
+            return 1
+        for tid, entry in hits:
+            _print_entry(entry, tid)
+        return 0
+
+    if args.topic and knowledge.topic(args.topic) is None:
+        names = ", ".join(item["id"] for item in knowledge.topics())
+        print(f"no topic named {args.topic}; available: {names}", file=sys.stderr)
+        return 2
+
+    if not args.topic:
+        return _knowledge_topics(args.json)
+
+    item = knowledge.topic(args.topic)
+    chosen = item["entries"]
+    if args.term:
+        chosen = [entry for _, entry in knowledge.find(args.term, item["id"])]
+        if not chosen:
+            print(f"nothing in {item['id']} matches {args.term!r}")
+            return 1
+    if args.json:
+        print(json.dumps({**item, "entries": chosen}, indent=2))
+        return 0
+    print(item["title"])
+    print(item["summary"])
+    print()
+    for entry in chosen:
+        _print_entry(entry, None)
+    return 0
+
+
+def _print_entry(entry: dict, topic_id: str | None) -> None:
+    suffix = f"  [{topic_id}]" if topic_id else ""
+    print(f"{entry['term']}{suffix}")
+    print(f"  what    {entry['meaning']}")
+    print(f"  why     {entry['matters']}")
+    print(f"  fix     {entry['defender']}")
+    print(f"  source  {entry['source']}")
+    print()
+
+
+def _knowledge_topics(as_json: bool) -> int:
+    data = knowledge.base()
+    if as_json:
+        summary = [
+            {key: item[key] for key in ("id", "title", "summary", "tools")} | {"entries": len(item["entries"])}
+            for item in knowledge.topics()
+        ]
+        print(json.dumps({"version": data["version"], "updated": data["updated"], "topics": summary}, indent=2))
+        return 0
+
+    total_topics, total_entries = knowledge.count()
+    print(f"Reference data {data['version']}, updated {data['updated']}: {total_entries} entries in {total_topics} topics")
+    print()
+    for item in knowledge.topics():
+        tools = ", ".join(item["tools"]) or "the workflow"
+        print(f"{item['id']:<12} {item['title']:<32} {len(item['entries']):>2} entries  {tools}")
+    print()
+    counts = ", ".join(f"{name} ({len(item['items'])})" for name, item in knowledge.lists().items())
+    print(f"lists        {counts}")
+    print(f"             blackleg knowledge --list subdomains")
+    print()
+    print("Read one     blackleg knowledge headers")
+    print("Search all   blackleg knowledge --find dmarc")
+    return 0
+
+
 def doctor() -> int:
     available = [tool for tool in registry.catalogue() if tool.available()]
     missing = [tool for tool in registry.catalogue() if not tool.available()]
@@ -142,6 +245,12 @@ def doctor() -> int:
     print(f"python    {platform.python_version()} on {platform.system()}{frozen}")
     print(f"data      {config.home()}")
     print(f"plugins   {len(loaded)} file(s), {tool_count} tool(s)   blackleg plugins list")
+
+    try:
+        topic_count, entry_count = knowledge.count()
+        print(f"reference {entry_count} entries in {topic_count} topics   blackleg knowledge")
+    except LookupError:
+        print("reference missing: reinstall the package   blackleg knowledge")
 
     servers = config.mcp_servers()
     print(f"mcp       {len(servers)} server(s)                 blackleg mcp tools")
@@ -320,7 +429,7 @@ def chat_command(args: argparse.Namespace) -> int:
         llm,
         args.provider or "",
         stream=not args.no_stream,
-        system=args.system or chat.SYSTEM,
+        system=args.system or chat.grounded(),
     )
 
 

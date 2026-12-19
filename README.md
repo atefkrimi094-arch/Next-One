@@ -78,6 +78,26 @@ installer to read, `--write setup.sh` saves it, and `--run` executes those same 
 confirmation at a time. On Debian and Ubuntu the `.deb` already depends on `python3`; on Windows
 most of these tools have no native build, and `setup` says so instead of inventing a `winget` id.
 
+### The reference data
+
+The program carries its own explanation of what the output means: 101 entries in ten topics,
+from port numbers and DNS records to HTTP headers, TLS, email authentication, web paths and the
+law around authorisation. Each entry says what the thing is, why it matters and what the owner
+should do about it, with an RFC or vendor page as the source.
+
+```bash
+blackleg knowledge                  # the topics and the lists
+blackleg knowledge headers          # one topic in full
+blackleg knowledge headers hsts     # one entry
+blackleg knowledge --find dmarc     # search everything
+blackleg knowledge --list ports     # a plain list, one per line
+```
+
+The planner and `chat` send the relevant part of this file to the model, so an answer about a
+missing header cites this data rather than the model's memory. A report from `ask --execute`
+gains a "What the headers mean" table when a header check ran. The Android app reads the same
+file from its assets, which is why the assistant explains a tool call with the same words.
+
 ### Plugins and MCP
 
 A plugin is one Python file in the data directory that defines `TOOLS`, a list of `Tool` objects.
@@ -211,7 +231,7 @@ Four ways to get it, all from the [latest release](https://github.com/atefkrimi0
 
 | File | Platform | Needs |
 | --- | --- | --- |
-| `blackleg_2.2.0_all.deb` | Debian, Ubuntu, Kali | Python 3.10+ (already there) |
+| `blackleg_2.3.0_all.deb` | Debian, Ubuntu, Kali | Python 3.10+ (already there) |
 | `blackleg-linux-x86_64` | Any x86-64 Linux | nothing |
 | `blackleg.exe` | Windows 10 and later | nothing |
 | source | anywhere with Python 3.10+ | a compiler-free `pip install` |
@@ -219,7 +239,7 @@ Four ways to get it, all from the [latest release](https://github.com/atefkrimi0
 **Debian, Ubuntu, Kali**
 
 ```bash
-sudo apt install ./blackleg_2.2.0_all.deb
+sudo apt install ./blackleg_2.3.0_all.deb
 blackleg --version
 man blackleg
 ```
@@ -309,9 +329,12 @@ parsing.
 │   │   ├── mcp.py           Model Context Protocol client over stdio
 │   │   ├── chat.py          the interactive session
 │   │   ├── guide.py         the manual, shipped in the binary
+│   │   ├── knowledge.py     the reference data: what the output means
+│   │   ├── data/            knowledge.json, shipped in every build
 │   │   ├── report.py        markdown session report
 │   │   └── cli.py           argument parsing and the ask flow
 │   └── tests/
+├── tools/                   sync-knowledge.py, keeps the app copy identical
 ├── docs/                    scope model, tool catalogue, assistant notes
 └── .github/workflows/       Android and Linux CI
 ```

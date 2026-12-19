@@ -84,7 +84,7 @@ jobs:
 
       - name: Build
         working-directory: linux
-        run: python -m PyInstaller --onefile --console --name blackleg --distpath dist packaging/entrypoint.py
+        run: python -m PyInstaller --onefile --console --name blackleg --distpath dist --add-data "blackleg/data;blackleg/data" packaging/entrypoint.py
 
       - name: Run
         working-directory: linux
@@ -112,7 +112,8 @@ jobs:
       - name: Build
         working-directory: linux
         run: |
-          python -m PyInstaller --onefile --console --name blackleg --distpath dist packaging/entrypoint.py
+          python -m PyInstaller --onefile --console --name blackleg --distpath dist \
+            --add-data "blackleg/data:blackleg/data" packaging/entrypoint.py
           mv dist/blackleg dist/blackleg-linux-x86_64
 
       - name: Run
