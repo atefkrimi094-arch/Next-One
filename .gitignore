@@ -16,3 +16,11 @@ local.properties
 !debug.keystore
 .kotlin/
 .openhands/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/

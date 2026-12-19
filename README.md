@@ -1,22 +1,81 @@
-# ReconLab
+# BlackLeg
 
 [![Android](https://github.com/atefkrimi094-arch/barrad/actions/workflows/android.yml/badge.svg)](https://github.com/atefkrimi094-arch/barrad/actions/workflows/android.yml)
+[![Linux CLI](https://github.com/atefkrimi094-arch/barrad/actions/workflows/python.yml/badge.svg)](https://github.com/atefkrimi094-arch/barrad/actions/workflows/python.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-37E0A0.svg)](LICENSE)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-37E0A0.svg)](https://developer.android.com/about/versions/oreo)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-37E0A0.svg)](https://www.python.org)
 
-**A field guide to passive reconnaissance, in your pocket.**
+BlackLeg is a reconnaissance toolkit for people learning security, in two halves that share one
+idea: a target is only touched when it is written down, in advance, in a file you had to sign.
 
-ReconLab is an Android app for people learning security. Every screen takes a domain or an IP
-address, asks a public data source a question, and explains what the answer means. It is
-deliberately passive: no port scanning, no brute forcing, no exploitation, no accounts, no
-telemetry.
+| | What it is | Where |
+| --- | --- | --- |
+| **Android app** | Passive recon, an offline toolkit and nine field notes, in your pocket | [`android/`](android/) |
+| **Linux CLI** | A scope-guarded command line that plans work with a local or cloud model and drives Kali tools | [`linux/`](linux/) |
 
-The point is not to give you a button that says "scan". The point is to show you the same
-public records a defender sees, and teach you how to read them.
+Both halves are small on purpose. The app reads public records and explains them. The CLI runs
+real tools, but only against targets covered by a scope file, and only at the risk tier that file
+allows.
 
 ---
 
-## What it does
+## The Linux CLI
+
+```bash
+cd linux
+python3 -m pip install .
+
+blackleg doctor                      # what is installed, and which model is configured
+blackleg tools --risk passive        # the catalogue, by risk tier
+blackleg scope new scope.json        # a scope file you must fill in
+blackleg ask "check the TLS setup" --scope scope.json            # plan only
+blackleg ask "check the TLS setup" --scope scope.json --execute  # plan and run
+```
+
+A scope file names the person who authorised the work, the reason, and the targets:
+
+```json
+{
+  "authorized_by": "A. Krimi, engagement 2026-14",
+  "reason": "External perimeter review of the corporate site",
+  "targets": ["example.com", "10.20.0.0/24"],
+  "allow_intrusive": false
+}
+```
+
+Every step passes four checks before a process is built: the tool exists in the catalogue, the
+target is covered by the scope, the risk tier is allowed, and the binary is on `PATH`. Commands
+are built as argument lists, never as shell strings, so a target cannot become a second command.
+Refusals are recorded in the report rather than silently dropped.
+
+The model is a planner, not a shell. It may choose a tool name, a target from the scope, and one
+sentence of reasoning. Anything else is discarded, and the executor re-checks every step anyway.
+With no model configured, a deterministic playbook takes over, so the tool works offline.
+
+Point it at anything that speaks the OpenAI chat completions API:
+
+```bash
+# Local, via Ollama
+export BLACKLEG_LLM_BASE_URL=http://localhost:11434/v1
+export BLACKLEG_LLM_MODEL=llama3.1
+
+# Or a hosted provider
+export BLACKLEG_LLM_BASE_URL=https://api.example.com/v1
+export BLACKLEG_LLM_MODEL=their-model
+export BLACKLEG_LLM_API_KEY=...
+```
+
+Details: [`linux/README.md`](linux/README.md), [`docs/scope.md`](docs/scope.md),
+[`docs/tools.md`](docs/tools.md).
+
+---
+
+## The Android app
+
+Every screen takes a domain or an IP address, asks a public data source a question, and explains
+what the answer means. It is deliberately read-only: no port scanning, no brute forcing, no
+exploitation, no accounts, no telemetry.
 
 ### Passive recon
 
@@ -29,72 +88,80 @@ public records a defender sees, and teach you how to read them.
 | TLS certificate | Issuer, subject, SANs, validity, key size, chain length | A direct TLS handshake |
 | IP and network | Address, network owner, ASN, coarse location | ipapi.co |
 
+### Read-only probes
+
+| Module | What you get | Source |
+| --- | --- | --- |
+| HTTP methods | The `Allow` header, and whether TRACE echoes requests back | OPTIONS, HEAD and TRACE only |
+| Published files | robots.txt, sitemap.xml, security.txt and humans.txt, with content | The target site over HTTPS |
+| Technology | Server, X-Powered-By and signature matches for 25 common products | One homepage request |
+| Email security | SPF, DMARC and DKIM checks with a grade out of 100 | DNS TXT and MX records |
+| Archive history | Wayback Machine URLs, filtered for the ones worth reading | The Internet Archive CDX API |
+| Vulnerability lookup | NVD records by keyword, with CVSS score and severity | The NIST NVD API |
+
+The probes send only safe HTTP methods. POST, PUT, PATCH and DELETE are never used, because they
+can change data on a server.
+
 ### Offline toolkit
 
 | Module | What you get |
 | --- | --- |
 | Hash and encode | MD5, SHA-1, SHA-256, SHA-512, Base64, hex, URL encoding, ROT13, binary, plus decoders |
 | JWT inspector | Header and claims, with warnings for `alg: none`, missing `exp` and expired tokens |
-| Passphrases | Diceware-style generator over 1,700 words (about 10.7 bits each) with entropy maths, and a password strength estimator |
+| Passphrases | Diceware-style generator over 1,700 words (about 10.7 bits each) with entropy maths |
 | Port reference | A searchable table of common services |
 
 ### Field notes
 
 Nine short lessons cover scope, passive versus active work, DNS, Certificate Transparency,
-security headers, TLS, the law, responsible disclosure and OPSEC.
-
-A consent screen appears on first launch and can be reopened from About.
+security headers, TLS, the law, responsible disclosure and OPSEC. A consent screen appears on
+first launch and can be reopened from About.
 
 ---
 
-## What it deliberately does not do
+## What BlackLeg deliberately does not do
 
-- No port scanner, no directory brute forcing, no exploit modules.
+- No exploit modules, no credential harvesting, no evasion.
 - No accounts, no analytics, no crash reporting, no advertising SDKs.
-- No cleartext traffic. The manifest pins `cleartextTrafficPermitted="false"`.
-- No storage of results. Everything lives in memory and disappears when you leave the screen.
-
-If you want an offensive toolkit, this is the wrong project. If you want to understand what
-an offensive toolkit would see, and why it matters, keep reading.
+- No cleartext traffic in the app; the manifest pins `cleartextTrafficPermitted="false"`.
+- No storage of results in the app. Everything lives in memory and disappears when you leave the
+  screen. The CLI writes a session report, because that is the deliverable.
 
 ---
 
 ## Privacy
 
-Each lookup goes to a third-party public service, and those services see the name you query:
+The app has no backend. Each lookup goes to a third-party public service, and those services see
+the name you query: Google Public DNS for DNS, rdap.org for registration, crt.sh for certificates,
+ipapi.co for IP details, the Internet Archive for history, NVD for vulnerabilities, and the target
+host itself for headers, TLS, files, technology and method probes.
 
-| Feature | Who sees the query |
-| --- | --- |
-| DNS | Google Public DNS |
-| Registration | rdap.org, then the authoritative registry |
-| Certificates | crt.sh |
-| HTTP headers, TLS | the target host itself |
-| IP details | ipapi.co |
-| Hash, encode, JWT, passphrases | nobody, it is all local |
-
-There is no backend. The app has no server component and no API keys to leak.
+The CLI runs on your machine, sends nothing anywhere except the tools you ask it to run, and calls
+a model only if you configure one. If you use a hosted provider, your objective text and scope
+targets go to that provider. Use a local model if that matters to you.
 
 ---
 
 ## Install
 
-### From a release
+### Android, from a release
 
-1. Download `reconlab-<version>.apk` from the Releases page.
+1. Download `blackleg-<version>.apk` from the Releases page.
 2. Allow installation from your browser or file manager when prompted.
 3. Open the app and accept the authorised-use notice.
 
-Release APKs in this repository are signed with the Android debug key so that CI artifacts
-install without extra setup. That is fine for personal testing. Build your own signed APK
-before publishing anywhere else.
+Release APKs in this repository are signed with the Android debug key so CI artifacts install
+without extra setup. That is fine for personal testing. Build your own signed APK before
+publishing anywhere else.
 
-### From source
+### Android, from source
 
 Requirements: JDK 17 or newer, Android SDK with platform 35 and build tools 35.
 
 ```bash
+# the GitHub repository keeps its original name; the project is BlackLeg
 git clone https://github.com/atefkrimi094-arch/barrad.git
-cd reconlab
+cd barrad/android
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -102,89 +169,111 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 `minSdk` is 26 (Android 8.0), `targetSdk` and `compileSdk` are 35.
 
+### Linux CLI
+
+Requirements: Python 3.10 or newer. The tools themselves are optional; missing ones are reported
+and skipped.
+
+```bash
+# the GitHub repository keeps its original name; the project is BlackLeg
+git clone https://github.com/atefkrimi094-arch/barrad.git
+cd barrad/linux
+python3 -m pip install .
+blackleg doctor
+```
+
+On Kali, `nmap`, `whois`, `dnsutils`, `whatweb`, `sslscan`, `nikto`, `gobuster`, `dnsrecon` and
+`traceroute` are already installed. On Debian or Ubuntu:
+
+```bash
+sudo apt install nmap whois dnsutils whatweb sslscan nikto gobuster dnsrecon traceroute
+```
+
 ---
 
 ## Tests
 
 ```bash
-./gradlew testDebugUnitTest   # 15 JVM tests over the parsing and crypto helpers
-./gradlew lintDebug           # Android lint
-./gradlew assembleRelease     # R8, resource shrinking, ~1.4 MB APK
+cd android && ./gradlew testDebugUnitTest lintDebug assembleRelease
+cd linux   && python3 -m unittest discover -s tests -t .
 ```
 
-The unit tests cover the parts that can be checked without a network: digests against
-published vectors, Base64 and hex round trips, ROT13, JWT warning logic, entropy ordering,
-and target input cleaning.
+The Android tests cover the parts that can be checked without a network: digests against published
+vectors, Base64 and hex round trips, ROT13, JWT warning logic, entropy ordering and target input
+cleaning. The Linux tests cover scope matching, target validation, command building and plan
+parsing.
 
 ---
 
 ## Project layout
 
 ```
-app/src/main/java/dev/reconlab/app/
-├── MainActivity.kt          edge-to-edge host, one activity
-├── data/
-│   ├── Http.kt              OkHttp client, JSON parsing, friendly errors
-│   ├── Lessons.kt           the nine field notes
-│   ├── Models.kt            result types shared with the UI
-│   ├── Ports.kt             static port reference
-│   ├── Prefs.kt             consent flag
-│   ├── ReconRepository.kt   DNS, RDAP, crt.sh, headers, TLS, IP
-│   ├── Targets.kt           input cleaning and validation
-│   └── Toolkit.kt           hashes, encodings, JWT, passphrases
-└── ui/
-    ├── Components.kt        shared Compose building blocks
-    ├── Nav.kt               navigation graph
-    ├── screens/             one file per feature area
-    └── theme/Theme.kt       colour and type scale
+.
+├── android/                 the Android app (Kotlin, Compose, Gradle)
+│   └── app/src/main/java/dev/blackleg/app/
+│       ├── data/            HTTP, models, repository, toolkit, lessons
+│       └── ui/              components, navigation, screens, theme
+├── linux/                   the CLI (Python, standard library only)
+│   ├── blackleg/
+│   │   ├── scope.py         authorisation and target matching
+│   │   ├── registry.py      the tool catalogue and argv builders
+│   │   ├── executor.py      the only place a process is started
+│   │   ├── llm.py           OpenAI-compatible client
+│   │   ├── planner.py       model planning, with validation
+│   │   ├── playbooks.py     deterministic fallback plans
+│   │   ├── report.py        markdown session report
+│   │   └── cli.py           argument parsing and the ask flow
+│   └── tests/
+├── docs/                    scope model and tool catalogue notes
+└── .github/workflows/       Android and Linux CI
 ```
 
-Stack: Kotlin 2.0, Jetpack Compose with Material 3, Navigation Compose, OkHttp,
-kotlinx.serialization. No dependency injection framework, no database, no reflection beyond
-what the platform needs.
+Android stack: Kotlin 2.0, Jetpack Compose with Material 3, Navigation Compose, OkHttp,
+kotlinx.serialization. No dependency injection framework, no database.
+
+Linux stack: Python standard library only. No SDK, no framework, no vendored client.
 
 ### Design notes
 
-- **Input hygiene.** Every target passes through `Targets.host()` before it reaches a request
-  builder. Schemes, paths, queries, ports and bracketed IPv6 are stripped or unwrapped, and
+- **Input hygiene.** Every target passes through a validator before it reaches a request builder or
+  an argv list. Schemes, paths, queries, ports and bracketed IPv6 are stripped or unwrapped, and
   anything that is not a plausible name or address is rejected.
-- **HTTPS only.** Cleartext is disabled at the platform level, so a mistake in a URL fails
-  loudly instead of quietly downgrading.
-- **Errors are for humans.** `friendlyMessage()` turns timeouts, DNS failures and TLS failures
-  into one sentence, without leaking stack traces or request details.
-- **No state on disk.** The only persisted value is the consent flag.
-- **R8 in release.** The release build is minified and resource-shrunk. Keep rules for
-  kotlinx.serialization live in `app/proguard-rules.pro`.
+- **Two independent guards.** The CLI checks the target against the scope, and the registry checks
+  the target again when it builds the command. A bug in one is not enough to reach a process.
+- **Errors are for humans.** Timeouts, DNS failures and TLS failures become one sentence, without
+  stack traces or request details.
+- **No state on disk in the app.** The only persisted value is the consent flag. The CLI keeps
+  session logs because a report has to survive the terminal.
 
 ---
 
 ## Ethics and the law
 
 Reconnaissance is legal or illegal based on permission, not intent. Reading public records is
-generally fine. Sending crafted requests to a system you do not own is not, even if the
-response is an error page. Most computer misuse laws, including the US CFAA and the UK
-Computer Misuse Act, turn on unauthorised access, and privacy law is a separate problem again.
+generally fine. Sending crafted requests to a system you do not own is not, even if the response is
+an error page. Most computer misuse laws, including the US CFAA and the UK Computer Misuse Act,
+turn on unauthorised access, and privacy law is a separate problem again.
 
-Use this app on:
+Use BlackLeg on:
 
 - domains and addresses you own,
 - your own lab, VPS or home network,
 - assets covered by a scope document you have read and signed,
 - public data about your own organisation.
 
-The lessons in the app expand on this. Read them before you use the recon screens.
+The scope file in the CLI exists to make that list explicit. Do not edit it to say something you
+cannot defend.
 
 ---
 
 ## Contributing
 
-Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first,
-and note that pull requests adding scanning, exploitation or credential-harvesting features
-will be closed.
+Issues and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first, and note
+that pull requests adding exploitation, credential harvesting or evasion features will be closed.
 
 ## Security
 
-See [SECURITY.md](SECURITY.md) for how to report a problem with the app itself.
+See [SECURITY.md](SECURITY.md) for how to report a problem with BlackLeg itself.
 
 ## Licence
 

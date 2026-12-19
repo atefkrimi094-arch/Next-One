@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blackleg"
+version = "0.1.0"
+description = "Scope-guarded reconnaissance that drives Kali tools from a local or cloud model"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "BlackLeg contributors" }]
+keywords = ["security", "reconnaissance", "kali", "llm", "cli"]
+dependencies = []
+
+[project.scripts]
+blackleg = "blackleg.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/atefkrimi094-arch/barrad"
+
+[tool.setuptools]
+packages = ["blackleg"]
