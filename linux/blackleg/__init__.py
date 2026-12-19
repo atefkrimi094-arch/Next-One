@@ -1,3 +1,3 @@
 """BlackLeg: scope-guarded reconnaissance, planned by a local or cloud model."""
 
-__version__ = "0.1.0"
+__version__ = "2.1.0"

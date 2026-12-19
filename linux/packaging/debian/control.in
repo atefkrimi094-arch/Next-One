@@ -1,0 +1,22 @@
+Package: blackleg
+Version: @VERSION@
+Section: utils
+Priority: optional
+Architecture: all
+Depends: python3 (>= 3.10)
+Maintainer: BlackLeg contributors <blackleg@users.noreply.github.com>
+Installed-Size: @SIZE@
+Homepage: https://github.com/atefkrimi094-arch/Next-One
+Description: scope-guarded reconnaissance CLI that drives Kali tools
+ BlackLeg plans reconnaissance steps with a local or cloud model, and runs
+ them only against targets named in a scope file. Before a process is built,
+ every step passes four checks: the tool is in the catalogue, the target is
+ covered by the scope, the risk tier is allowed, and the binary is present.
+ .
+ Commands are built as argument lists and started without a shell, so a
+ target cannot become a second command. The model is a planner, not a shell:
+ it proposes a tool and a target, and the executor decides.
+ .
+ Works offline with a deterministic playbook when no model is configured.
+ Optional external tools: nmap, whois, dnsutils, whatweb, sslscan, nikto,
+ gobuster, dnsrecon, traceroute.

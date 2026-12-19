@@ -1,0 +1,79 @@
+.TH BLACKLEG 1 "2026-12-19" "blackleg 2.1.0" "User Commands"
+.SH NAME
+blackleg \- scope-guarded reconnaissance planned by a local or cloud model
+.SH SYNOPSIS
+.B blackleg
+.I command
+[\fIoptions\fR]
+.SH DESCRIPTION
+.B blackleg
+plans reconnaissance steps for an objective and runs them only against
+targets named in a scope file. Each step is checked against the catalogue,
+the scope, its risk tier and the presence of its binary before a process is
+started.
+.PP
+Commands are built as argument lists and run without a shell. The model, when
+configured, proposes a tool and a target; it cannot execute anything.
+.SH COMMANDS
+.TP
+.B doctor
+Show the Python version, the data directory, the model endpoint and which
+catalogue tools are installed.
+.TP
+.B tools
+List the catalogue, optionally filtered by
+.BR \-\-risk " passive|active|intrusive."
+.TP
+.B scope new \fIpath\fR
+Write a blank scope file, refusing to overwrite an existing one.
+.TP
+.B scope check \fIpath\fR
+Validate a scope file and print what it allows.
+.TP
+.B ask \fIobjective\fR \-\-scope \fIpath\fR
+Plan the objective. Nothing runs unless
+.B \-\-execute
+is given.
+.SH OPTIONS
+.TP
+.B \-\-execute
+Run the planned steps after confirmation.
+.TP
+.B \-\-target \fIhost\fR
+Use this target instead of the first scope entry. It must still be in scope.
+.TP
+.B \-\-allow\-intrusive
+Permit intrusive tools, only if the scope file also allows them.
+.TP
+.B \-\-no\-ai
+Skip the model and use the deterministic playbook.
+.TP
+.B \-\-yes
+Do not ask for confirmation.
+.TP
+.B \-\-json
+Print the plan as JSON.
+.SH ENVIRONMENT
+.TP
+.B BLACKLEG_LLM_BASE_URL
+OpenAI-compatible API root. Default \fIhttp://localhost:11434/v1\fR.
+.TP
+.B BLACKLEG_LLM_MODEL
+Model name. Default \fIllama3.1\fR.
+.TP
+.B BLACKLEG_LLM_API_KEY
+Bearer token for the endpoint, when it needs one.
+.TP
+.B BLACKLEG_HOME
+Data directory. Default \fI~/.local/share/blackleg\fR.
+.SH FILES
+.TP
+.I ~/.local/share/blackleg/sessions/<timestamp>/report.md
+Markdown report for one run.
+.TP
+.I ~/.local/share/blackleg/sessions/<timestamp>/steps.jsonl
+One JSON object per executed step.
+.SH SEE ALSO
+Documentation in \fI/usr/share/doc/blackleg/\fR.
+.SH AUTHOR
+BlackLeg contributors. MIT licensed.

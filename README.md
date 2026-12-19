@@ -171,8 +171,52 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ### Linux CLI
 
-Requirements: Python 3.10 or newer. The tools themselves are optional; missing ones are reported
-and skipped.
+Four ways to get it, all from the [latest release](https://github.com/atefkrimi094-arch/Next-One/releases/latest):
+
+| File | Platform | Needs |
+| --- | --- | --- |
+| `blackleg_2.1.0_all.deb` | Debian, Ubuntu, Kali | Python 3.10+ (already there) |
+| `blackleg-linux-x86_64` | Any x86-64 Linux | nothing |
+| `blackleg.exe` | Windows 10 and later | nothing |
+| source | anywhere with Python 3.10+ | a compiler-free `pip install` |
+
+**Debian, Ubuntu, Kali**
+
+```bash
+sudo apt install ./blackleg_2.1.0_all.deb
+blackleg --version
+man blackleg
+```
+
+`apt` pulls in `python3` if it is somehow missing. Installs to `/usr/bin/blackleg`, the package to
+`/usr/lib/python3/dist-packages/blackleg/`, a man page and `/usr/share/doc/blackleg/`. Remove it with
+`sudo apt remove blackleg`.
+
+**Standalone Linux binary**
+
+```bash
+chmod +x blackleg-linux-x86_64
+./blackleg-linux-x86_64 doctor
+```
+
+One file, no Python needed. Useful on a target box you do not want to install anything on.
+
+**Windows**
+
+Download `blackleg.exe` and run it from PowerShell or Command Prompt:
+
+```powershell
+.\blackleg.exe doctor
+.\blackleg.exe scope new scope.json
+.\blackleg.exe ask "check the TLS setup" --scope scope.json --execute
+```
+
+Windows ships `curl.exe`, so `curl_headers` works out of the box. `nmap` has a Windows installer;
+`dig`, `whois`, `sslscan`, `nikto` and `gobuster` are mostly Linux tools, so expect
+`blackleg doctor` to list them as missing. The scope guard, the planner, the playbooks and the
+reports all work regardless.
+
+**From source**
 
 ```bash
 # the repository is Next-One; the project is BlackLeg
@@ -188,6 +232,8 @@ On Kali, `nmap`, `whois`, `dnsutils`, `whatweb`, `sslscan`, `nikto`, `gobuster`,
 ```bash
 sudo apt install nmap whois dnsutils whatweb sslscan nikto gobuster dnsrecon traceroute
 ```
+
+Missing tools are reported and skipped, never silently guessed at.
 
 ---
 

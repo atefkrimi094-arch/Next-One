@@ -10,6 +10,22 @@ Python 3.10 or newer. Standard library only.
 
 ## Install
 
+Prebuilt files are on the [releases page](https://github.com/atefkrimi094-arch/Next-One/releases/latest):
+
+| File | Platform | Needs |
+| --- | --- | --- |
+| `blackleg_2.1.0_all.deb` | Debian, Ubuntu, Kali | nothing beyond Python 3.10+ |
+| `blackleg-linux-x86_64` | Any x86-64 Linux | nothing |
+| `blackleg.exe` | Windows 10 and later | nothing |
+
+```bash
+sudo apt install ./blackleg_2.1.0_all.deb    # Debian family, with the man page
+chmod +x blackleg-linux-x86_64               # or the standalone binary
+./blackleg-linux-x86_64 doctor
+```
+
+From source, with pip:
+
 ```bash
 python3 -m pip install .          # from this directory
 blackleg --version
@@ -22,6 +38,27 @@ python3 -m blackleg doctor
 ```
 
 Tools are optional at install time. `blackleg doctor` lists what is missing.
+
+## Building the packages
+
+```bash
+./packaging/build-deb.sh          # -> dist/blackleg_<version>_all.deb
+```
+
+No root, no debhelper: the script lays out the tree and calls `dpkg-deb`. The package installs
+`/usr/bin/blackleg`, the modules under `/usr/lib/python3/dist-packages/blackleg/`, a man page, and
+the docs under `/usr/share/doc/blackleg/`.
+
+Frozen binaries are built by PyInstaller from `packaging/entrypoint.py`:
+
+```bash
+pip install pyinstaller
+python -m PyInstaller --onefile --console --name blackleg --distpath dist packaging/entrypoint.py
+```
+
+That produces `dist/blackleg` on Linux and `dist/blackleg.exe` on Windows. PyInstaller cannot cross
+compile, so `.github/workflows/package.yml` builds the `.exe` on a Windows runner and the `.deb` and
+standalone binary on Ubuntu, then attaches all three to the release for any `v*` tag.
 
 ```bash
 # Kali: everything is already there.
