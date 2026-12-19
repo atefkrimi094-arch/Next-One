@@ -111,6 +111,8 @@ fun AboutScreen(onBack: () -> Unit, onResetConsent: () -> Unit) {
                     "Certificates" to "crt.sh (Certificate Transparency logs)",
                     "HTTP headers" to "the target site itself, over HTTPS",
                     "IP details" to "ipapi.co",
+                    "Archive history" to "archive.org (Wayback Machine CDX API)",
+                    "Vulnerabilities" to "nvd.nist.gov (NIST National Vulnerability Database)",
                 ),
             )
             Text(
@@ -125,6 +127,7 @@ fun AboutScreen(onBack: () -> Unit, onResetConsent: () -> Unit) {
                 "No port scanning\n" +
                     "No brute forcing\n" +
                     "No exploitation\n" +
+                    "No unsafe HTTP methods\n" +
                     "No account, no telemetry, no analytics",
             )
 
